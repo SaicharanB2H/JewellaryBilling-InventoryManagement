@@ -227,7 +227,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
           children: [
             Text('${item.category} • ${item.material} • ${item.purity}'),
             Text(
-              'Net: ${item.netWeight.toStringAsFixed(2)} g • Qty: ${item.quantity}',
+              'Net: ${item.netWeight.toStringAsFixed(2)} g • Stone: ${item.stoneWeight.toStringAsFixed(2)} g • Qty: ${item.quantity}',
             ),
           ],
         ),

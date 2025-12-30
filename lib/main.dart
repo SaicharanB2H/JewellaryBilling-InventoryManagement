@@ -33,14 +33,15 @@ class JewelryShopApp extends StatelessWidget {
         theme: ThemeData(
           primarySwatch: Colors.amber,
           primaryColor: const Color(0xFFFFD700),
-          scaffoldBackgroundColor: Colors.grey[50],
+          scaffoldBackgroundColor: Colors.grey[100], // Lighter background for better contrast
           appBarTheme: const AppBarTheme(
             backgroundColor: Color(0xFFFFD700),
-            foregroundColor: Colors.white,
-            elevation: 0,
+            foregroundColor: Colors.black87, // Darker text for better visibility
+            elevation: 2,
           ),
           cardTheme: CardThemeData(
             elevation: 4,
+            color: Colors.white, // White cards for better contrast
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -48,14 +49,20 @@ class JewelryShopApp extends StatelessWidget {
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFFD700),
-              foregroundColor: Colors.white,
-              elevation: 4,
+              foregroundColor: Colors.black87, // Darker text on buttons
+              elevation: 6,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
           ),
-          textTheme: GoogleFonts.latoTextTheme(),
+          textTheme: GoogleFonts.latoTextTheme(
+            const TextTheme(
+              bodyMedium: TextStyle(color: Colors.black87),
+              bodySmall: TextStyle(color: Colors.black54),
+              titleMedium: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+            ),
+          ),
         ),
         home: const DashboardScreen(),
       ),

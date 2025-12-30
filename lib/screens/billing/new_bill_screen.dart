@@ -68,6 +68,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
           makingCharges: 0.0,
           rate: _goldRate,
           wastagePercent: _goldWastage,
+          stoneWeightInGrams: 0.0,
         ),
       );
     });
@@ -113,26 +114,32 @@ class _NewBillScreenState extends State<NewBillScreen> {
           result.material,
         );
 
+        // Calculate metal weight by subtracting stone weight from net weight
+        double metalWeight = result.netWeight - result.stoneWeight;
+        if (metalWeight < 0) metalWeight = 0; // Ensure non-negative weight
+
         final billItem = BillItem(
           id: DateTime.now().toString(),
           productName: '${result.category} (${result.sku})',
           productType: productType,
-          weight: result.netWeight,
+          weight: metalWeight,
           purity: purityValue,
           makingCharges: result.makingCharge,
           rate: rate,
           wastagePercent: wastage,
+          stoneWeightInGrams: result.stoneWeight, // Store stone weight directly in grams
           inventoryUid: result.uid, // Link to inventory item
         );
 
-        billItem.calculateTotal();
+        final rateProvider = Provider.of<RateProvider>(context, listen: false);
+        billItem.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
         _billItems.add(billItem);
         _scannedInventoryUids.add(result.uid);
         _calculateTotal();
       });
 
       _showSnackBar(
-        'Added ${result.category} (${result.sku}) to bill - Review details below',
+        'Added ${result.category} (${result.sku}) to bill - Item still in stock until bill is generated',
       );
     }
   }
@@ -156,6 +163,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
 
   void _removeBillItem(int index) {
     setState(() {
+      // Remove the UID from scanned list when removing item
+      if (_billItems[index].inventoryUid != null) {
+        _scannedInventoryUids.remove(_billItems[index].inventoryUid!);
+      }
       _billItems.removeAt(index);
       _calculateTotal();
     });
@@ -194,12 +205,12 @@ class _NewBillScreenState extends State<NewBillScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const AlertDialog(
+      builder: (context) => AlertDialog(
         content: Row(
           children: [
             CircularProgressIndicator(),
             SizedBox(width: 16),
-            Text('Generating bill...'),
+            Text('Generating bill...', style: GoogleFonts.lato(color: Colors.black87))
           ],
         ),
       ),
@@ -211,6 +222,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
         listen: false,
       );
       final inventoryProvider = Provider.of<InventoryProvider>(
+        context,
+        listen: false,
+      );
+      final rateProvider = Provider.of<RateProvider>(
         context,
         listen: false,
       );
@@ -227,6 +242,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               purity: item.purity,
               makingCharges: item.makingCharges,
               wastagePercent: item.wastagePercent,
+              stoneWeightInGrams: item.stoneWeightInGrams,
             ),
           )
           .toList();
@@ -242,6 +258,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
         notes: 'Generated from billing screen',
         cgstPercent: _cgstPercent,
         sgstPercent: _sgstPercent,
+        stonePricePerCarat: rateProvider.stonePricePerCarat,
       );
 
       // Close loading dialog
@@ -273,22 +290,24 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 children: [
                   Icon(Icons.check_circle, color: Colors.green, size: 28),
                   SizedBox(width: 8),
-                  Text('Bill Generated'),
+                  Text('Bill Generated', style: GoogleFonts.lato(color: Colors.black87))
                 ],
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Invoice Number: ${invoice.invoiceNumber}'),
-                  Text('Customer: ${_customerNameController.text}'),
-                  Text('Total Items: ${_billItems.length}'),
+                  Text('Invoice Number: ${invoice.invoiceNumber}', style: GoogleFonts.lato(color: Colors.black87)),
+                  Text('Customer: ${_customerNameController.text}', style: GoogleFonts.lato(color: Colors.black87)),
+                  Text('Total Items: ${_billItems.length}', style: GoogleFonts.lato(color: Colors.black87)),
                   Text(
                     'Total Amount: ₹${NumberFormat('#,##,###.00').format(_totalAmount)}',
+                    style: GoogleFonts.lato(color: Colors.black87),
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Bill has been saved to database and PDF generated successfully!',
+                    style: GoogleFonts.lato(color: Colors.black87),
                   ),
                 ],
               ),
@@ -329,7 +348,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.grey[800]));
   }
 
   @override
@@ -357,7 +376,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
             item.wastagePercent = item.productType == BillProductType.gold
                 ? _goldWastage
                 : _silverWastage;
-            item.calculateTotal();
+            item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
           }
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _calculateTotal();
@@ -371,11 +390,11 @@ class _NewBillScreenState extends State<NewBillScreen> {
               style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
             ),
             backgroundColor: const Color(0xFFFFD700),
-            foregroundColor: Colors.white,
+            foregroundColor: Colors.black87, // Darker text for better visibility
             elevation: 0,
             actions: [
               IconButton(
-                icon: Icon(Icons.save),
+                icon: Icon(Icons.save, color: Colors.black87), // Changed to black for better visibility
                 onPressed: _generateBill,
                 tooltip: 'Generate Bill',
               ),
@@ -399,6 +418,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
+                        color: Colors.black87, // Darker text for better visibility
                       ),
                     ),
                     Row(
@@ -488,13 +508,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
               style: GoogleFonts.playfairDisplay(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
+                color: Colors.black87, // Darker text for better visibility
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _customerNameController,
               decoration: InputDecoration(
-                labelText: 'Customer Name *',
+                labelText: 'Customer Name *', labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -505,7 +526,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               controller: _customerPhoneController,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: 'Phone Number',
+                labelText: 'Phone Number', labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -536,6 +557,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         style: GoogleFonts.lato(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: Colors.black87, // Darker text for better visibility
                         ),
                       ),
                       if (item.inventoryUid != null) ...[
@@ -584,7 +606,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               key: ValueKey('productName_${item.id}'),
               initialValue: item.productName,
               decoration: InputDecoration(
-                labelText: 'Product Name',
+                labelText: 'Product Name', labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -602,7 +624,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                   child: DropdownButtonFormField<BillProductType>(
                     initialValue: item.productType,
                     decoration: InputDecoration(
-                      labelText: 'Type',
+                      labelText: 'Type', labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -610,14 +632,15 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     items: [
                       DropdownMenuItem(
                         value: BillProductType.gold,
-                        child: Text('Gold'),
+                        child: Text('Gold', style: GoogleFonts.lato(color: Colors.black87))
                       ),
                       DropdownMenuItem(
                         value: BillProductType.silver,
-                        child: Text('Silver'),
+                        child: Text('Silver', style: GoogleFonts.lato(color: Colors.black87))
                       ),
                     ],
                     onChanged: (value) {
+                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
                       setState(() {
                         item.productType = value!;
                         item.rate = value == BillProductType.gold
@@ -626,7 +649,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         item.wastagePercent = value == BillProductType.gold
                             ? _goldWastage
                             : _silverWastage;
-                        item.calculateTotal();
+                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
                         _calculateTotal();
                       });
                     },
@@ -639,15 +662,16 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     initialValue: item.weight > 0 ? item.weight.toString() : '',
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Weight (g)',
+                      labelText: 'Weight (g)', labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
+                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
                       setState(() {
                         item.weight = double.tryParse(value) ?? 0.0;
-                        item.calculateTotal();
+                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
                         _calculateTotal();
                       });
                     },
@@ -666,19 +690,20 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     decoration: InputDecoration(
                       labelText: item.productType == BillProductType.gold
                           ? 'Purity (K)'
-                          : 'Purity (%)',
+                          : 'Purity (%)', labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
+                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
                       setState(() {
                         item.purity =
                             double.tryParse(value) ??
                             (item.productType == BillProductType.gold
                                 ? 22
                                 : 99.9);
-                        item.calculateTotal();
+                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
                         _calculateTotal();
                       });
                     },
@@ -693,18 +718,76 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         : '',
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Making Charges',
+                      labelText: 'Making Charges', labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
+                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
                       setState(() {
                         item.makingCharges = double.tryParse(value) ?? 0.0;
-                        item.calculateTotal();
+                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
                         _calculateTotal();
                       });
                     },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey('stoneWeight_${item.id}'),
+                    initialValue: item.stoneWeightInGrams > 0 ? item.stoneWeightInGrams.toString() : '',
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Stone Weight (g)', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                      hintText: 'Enter stone weight in grams',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      setState(() {
+                        item.stoneWeightInGrams = double.tryParse(value) ?? 0.0;
+                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        _calculateTotal();
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Conversion',
+                          style: GoogleFonts.lato(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Text(
+                          '1 ct = 200mg',
+                          style: GoogleFonts.lato(
+                            fontSize: 11,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -764,7 +847,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               style: GoogleFonts.playfairDisplay(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Colors.black87, // Changed from white to black for better visibility
               ),
             ),
             const SizedBox(height: 16),
@@ -775,14 +858,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
                   'Subtotal:',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.black87, // Changed from white to black for better visibility
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_subtotal)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white,
+                    color: Colors.black87, // Changed from white to black for better visibility
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -796,14 +879,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
                   'CGST (${_cgstPercent.toStringAsFixed(1)}%):',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.black87, // Changed from white to black for better visibility
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_cgstAmount)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white,
+                    color: Colors.black87, // Changed from white to black for better visibility
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -817,25 +900,25 @@ class _NewBillScreenState extends State<NewBillScreen> {
                   'SGST (${_sgstPercent.toStringAsFixed(1)}%):',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.black87, // Changed from white to black for better visibility
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_sgstAmount)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.white,
+                    color: Colors.black87, // Changed from white to black for better visibility
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
-            const Divider(color: Colors.white, height: 32),
+            const Divider(color: Colors.black26, height: 32), // Changed from white to black26 for better visibility
             Text(
               'Total Amount',
               style: GoogleFonts.lato(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.black87, // Changed from white to black for better visibility
               ),
             ),
             const SizedBox(height: 8),
@@ -844,7 +927,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               style: GoogleFonts.playfairDisplay(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Colors.black87, // Changed from white to black for better visibility
               ),
             ),
           ],
@@ -865,6 +948,7 @@ class BillItem {
   double makingCharges;
   double rate;
   double wastagePercent;
+  double stoneWeightInGrams;
   double totalAmount;
   String? inventoryUid; // Link to inventory item if scanned
 
@@ -877,12 +961,13 @@ class BillItem {
     required this.makingCharges,
     required this.rate,
     this.wastagePercent = 0.0,
+    this.stoneWeightInGrams = 0.0,
     this.totalAmount = 0.0,
     this.inventoryUid,
   });
 
-  void calculateTotal() {
-    // Calculate based on weight, rate, purity, making charges, and wastage
+  void calculateTotal({double stonePricePerCarat = 5000.0}) {
+    // Calculate based on weight, rate, purity, making charges, wastage, and stone charges
     double purityFactor = productType == BillProductType.gold
         ? purity /
               24.0 // For gold: purity in karats (22K, 18K, etc.)
@@ -893,8 +978,13 @@ class BillItem {
     // Add wastage percentage to metal value
     double wastageAmount = metalValue * (wastagePercent / 100.0);
 
-    // Final calculation: Metal Value + Wastage + Making Charges
-    totalAmount = metalValue + wastageAmount + makingCharges;
+    // Calculate stone charges based on stone weight in carats and rate per carat
+    // Convert grams to carats (1 carat = 0.2g, so 1g = 5 carats)
+    double stoneWeightInCarats = stoneWeightInGrams * 5;
+    double stoneCharges = stoneWeightInCarats * stonePricePerCarat;
+
+    // Final calculation: Metal Value + Wastage + Making Charges + Stone Charges
+    totalAmount = metalValue + wastageAmount + makingCharges + stoneCharges;
   }
 }
 

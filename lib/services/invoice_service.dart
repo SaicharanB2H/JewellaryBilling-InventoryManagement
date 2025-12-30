@@ -9,7 +9,7 @@ class InvoiceService {
   // Get all invoices
   Future<List<Invoice>> getAllInvoices() async {
     try {
-      return await _dbHelper.getAllInvoices();
+      return await _dbHelper.getAllInvoicesAsInvoiceObjects();
     } catch (e) {
       throw Exception('Failed to get all invoices: $e');
     }
@@ -18,7 +18,7 @@ class InvoiceService {
   // Get invoices by customer
   Future<List<Invoice>> getInvoicesByCustomer(int customerId) async {
     try {
-      return await _dbHelper.getInvoicesByCustomer(customerId);
+      return await _dbHelper.getInvoicesByCustomerAsInvoiceObjects(customerId);
     } catch (e) {
       throw Exception('Failed to get invoices by customer: $e');
     }
@@ -30,7 +30,7 @@ class InvoiceService {
     DateTime endDate,
   ) async {
     try {
-      return await _dbHelper.getInvoicesByDateRange(startDate, endDate);
+      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(startDate, endDate);
     } catch (e) {
       throw Exception('Failed to get invoices by date range: $e');
     }
@@ -75,6 +75,7 @@ class InvoiceService {
     String? notes,
     double cgstPercent = 1.5,
     double sgstPercent = 1.5,
+    double stonePricePerCarat = 5000.0, // Default stone price per carat
   }) async {
     try {
       // Create or get customer
@@ -103,8 +104,14 @@ class InvoiceService {
         // Add wastage to metal value
         double wastageAmount = metalValue * (billItem.wastagePercent / 100.0);
 
-        // Calculate total: Metal Value + Wastage + Making Charges
-        double itemTotal = metalValue + wastageAmount + billItem.makingCharges;
+        // Calculate stone charges based on stone weight in grams, convert to carats and multiply by rate per carat
+        // 1 carat = 0.2g, so to convert grams to carats: weightInGrams / 0.2 = weightInCarats
+        // Or equivalently: weightInGrams * 5 = weightInCarats (since 1/0.2 = 5)
+        double stoneWeightInCarats = billItem.stoneWeightInGrams * 5;
+        double stoneCharges = stoneWeightInCarats * stonePricePerCarat;
+
+        // Calculate total: Metal Value + Wastage + Making Charges + Stone Charges
+        double itemTotal = metalValue + wastageAmount + billItem.makingCharges + stoneCharges;
 
         InvoiceItem invoiceItem = InvoiceItem(
           itemName: billItem.productName,
@@ -116,6 +123,7 @@ class InvoiceService {
           currentRate: rate,
           makingCharges: billItem.makingCharges,
           wastagePercent: billItem.wastagePercent,
+          stoneCharges: stoneCharges,
           itemTotal: itemTotal,
           quantity: 1,
         );
@@ -189,6 +197,7 @@ class BillItemData {
   final double purity;
   final double makingCharges;
   final double wastagePercent;
+  final double stoneWeightInGrams;
 
   BillItemData({
     required this.productName,
@@ -197,5 +206,6 @@ class BillItemData {
     required this.purity,
     required this.makingCharges,
     this.wastagePercent = 0.0,
+    this.stoneWeightInGrams = 0.0,
   });
 }

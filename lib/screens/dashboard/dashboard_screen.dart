@@ -519,6 +519,130 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _showStonePriceEditDialog() {
+    final rateProvider = Provider.of<RateProvider>(context, listen: false);
+    final currentStonePrice = rateProvider.stonePricePerCarat;
+    final TextEditingController tempController = TextEditingController(
+      text: currentStonePrice.toStringAsFixed(0),
+    );
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Edit Stone Price Per Carat',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: tempController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Stone Price Per Carat (₹)',
+                  border: const OutlineInputBorder(),
+                  suffixText: '/ct',
+                  helperText: 'Enter price per carat (e.g., 5000 for ₹5000 per carat)',
+                ),
+                style: GoogleFonts.lato(fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.purple.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.purple.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Colors.purple,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '1 carat = 200mg. Price is calculated based on stone weight in carats.',
+                        style: GoogleFonts.lato(
+                          fontSize: 12,
+                          color: Colors.purple.shade700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.lato(color: Colors.grey[600]),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (tempController.text.isNotEmpty) {
+                  final newStonePrice = double.tryParse(tempController.text);
+                  if (newStonePrice != null && newStonePrice >= 0) {
+                    bool success = await rateProvider.updateStonePricePerCarat(
+                      newStonePrice,
+                    );
+
+                    if (success) {
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Stone price per carat updated successfully'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to update stone price per carat'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Please enter a valid price',
+                        ),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.purple),
+              child: Text(
+                'Save',
+                style: GoogleFonts.lato(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -532,11 +656,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black87, // Changed from white to black for better visibility
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.black87), // Changed to black for better visibility
             onPressed: () async {
               await Provider.of<DashboardProvider>(
                 context,
@@ -553,7 +677,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             tooltip: 'Refresh Data',
           ),
           IconButton(
-            icon: const Icon(Icons.history),
+            icon: const Icon(Icons.history, color: Colors.black87), // Changed to black for better visibility
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -564,7 +688,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             tooltip: 'Bills History',
           ),
           IconButton(
-            icon: const Icon(Icons.download),
+            icon: const Icon(Icons.download, color: Colors.black87), // Changed to black for better visibility
             onPressed: _showQuickExportDialog,
             tooltip: 'Export Data',
           ),
@@ -793,7 +917,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: GoogleFonts.playfairDisplay(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Colors.black87, // Changed from white to black for better visibility
               ),
             ),
             const SizedBox(height: 8),
@@ -801,7 +925,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               DateFormat('EEEE, MMMM d, y').format(DateTime.now()),
               style: GoogleFonts.lato(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.black54, // Changed from white to black for better visibility
               ),
             ),
           ],
@@ -828,6 +952,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: Colors.black87, // Darker text for better visibility
                   ),
                 ),
                 const Spacer(),
@@ -873,6 +998,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -902,7 +1028,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: const Color(0xFFFFD700),
+                                              color: const Color(0xFF000000),
                                             ),
                                           ),
                                         ),
@@ -942,6 +1068,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -972,7 +1099,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.grey.shade700,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
                                             ),
                                           ),
                                         ),
@@ -1017,6 +1144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1047,7 +1175,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.orange,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
                                             ),
                                           ),
                                         ),
@@ -1087,6 +1215,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1117,7 +1246,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.blue,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
                                             ),
                                           ),
                                         ),
@@ -1162,6 +1291,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1192,7 +1322,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.blue,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
                                             ),
                                           ),
                                         ),
@@ -1232,6 +1362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1262,7 +1393,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.green,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
                                             ),
                                           ),
                                         ),
@@ -1273,6 +1404,134 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           color: Colors.green,
                                         ),
                                       ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Stone Price Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.purple.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.purple.shade200),
+                            ),
+                            child: Column(
+                              children: [
+                                const Icon(
+                                  Icons.diamond,
+                                  color: Colors.purple,
+                                  size: 24,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Stone Price',
+                                  style: GoogleFonts.lato(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                GestureDetector(
+                                  onTap: () {
+                                    _showStonePriceEditDialog();
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: Colors.purple,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            rateProvider
+                                                .getFormattedStonePricePerCarat(),
+                                            style: GoogleFonts.lato(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: const Color.fromARGB(255, 0, 0, 0),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.edit,
+                                          size: 16,
+                                          color: Colors.purple,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.scale,
+                                  color: Colors.grey.shade600,
+                                  size: 24,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Conversion',
+                                  style: GoogleFonts.lato(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black87, // Darker text for better visibility
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: Colors.grey.shade400,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '1 ct = 200mg',
+                                    style: GoogleFonts.lato(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey.shade700,
                                     ),
                                   ),
                                 ),
@@ -1317,7 +1576,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: GoogleFonts.lato(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Colors.grey[700],
+                      color: Colors.black87, // Darker text for better visibility
                     ),
                   ),
                 ),
@@ -1335,7 +1594,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 4),
             Text(
               '$count invoices',
-              style: GoogleFonts.lato(fontSize: 12, color: Colors.grey[600]),
+              style: GoogleFonts.lato(fontSize: 12, color: Colors.black54), // Darker text for better visibility
             ),
           ],
         ),
@@ -1367,7 +1626,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: GoogleFonts.lato(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Colors.grey[700],
+                      color: Colors.black87, // Darker text for better visibility
                     ),
                   ),
                 ),
@@ -1412,7 +1671,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: GoogleFonts.lato(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Colors.grey[700],
+                  color: Colors.black87, // Darker text for better visibility
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1432,13 +1691,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               Icon(Icons.download, color: Colors.purple),
               const SizedBox(width: 8),
-              Text('Quick Export'),
+              Text('Quick Export', style: GoogleFonts.lato(color: Colors.black87)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Export all bills data in your preferred format:'),
+              Text('Export all bills data in your preferred format:', style: GoogleFonts.lato(color: Colors.black87)),
               const SizedBox(height: 16),
               _buildQuickExportOption(
                 icon: Icons.table_chart,
@@ -1475,8 +1734,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(icon, color: Colors.purple),
-        title: Text(title, style: GoogleFonts.lato(fontSize: 14)),
-        subtitle: Text(subtitle, style: GoogleFonts.lato(fontSize: 12)),
+        title: Text(title, style: GoogleFonts.lato(fontSize: 14, color: Colors.black87)),
+        subtitle: Text(subtitle, style: GoogleFonts.lato(fontSize: 12, color: Colors.black54)),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         onTap: onTap,
         dense: true,
@@ -1496,7 +1755,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             const CircularProgressIndicator(),
             const SizedBox(width: 16),
-            Text('Exporting data...'),
+            Text('Exporting data...', style: GoogleFonts.lato(color: Colors.black87))
           ],
         ),
       ),
@@ -1529,17 +1788,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               const Icon(Icons.check_circle, color: Colors.green),
               const SizedBox(width: 8),
-              Text('Export Successful'),
+              Text('Export Successful', style: GoogleFonts.lato(color: Colors.black87))
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('All bills exported successfully!'),
+              Text('All bills exported successfully!', style: GoogleFonts.lato(color: Colors.black87)),
               const SizedBox(height: 8),
-              Text('Format: ${format.toUpperCase()}'),
-              Text('Location: ${filePath.split('/').last}'),
+              Text('Format: ${format.toUpperCase()}', style: GoogleFonts.lato(color: Colors.black87)),
+              Text('Location: ${filePath.split('/').last}', style: GoogleFonts.lato(color: Colors.black87))
             ],
           ),
           actions: [
@@ -1554,7 +1813,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   await _exportService.shareExportedFile(filePath);
                 } catch (e) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed to share file: $e')),
+                    SnackBar(content: Text('Failed to share file: $e'), backgroundColor: Colors.red)
                   );
                 }
               },
@@ -1567,7 +1826,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       Navigator.of(context).pop(); // Close loading dialog
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      ).showSnackBar(SnackBar(content: Text('Export failed: $e'), backgroundColor: Colors.red));
     }
   }
 }

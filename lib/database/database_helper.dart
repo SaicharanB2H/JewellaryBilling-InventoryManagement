@@ -23,7 +23,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'jewelry_shop.db');
     return await openDatabase(
       path,
-      version: 4, // Updated version to 4 for inventory management
+      version: 5, // Updated version to 5 for stone weight field
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -172,6 +172,7 @@ class DatabaseHelper {
         purity TEXT NOT NULL,
         gross_weight REAL NOT NULL,
         net_weight REAL NOT NULL,
+        stone_weight REAL NOT NULL DEFAULT 0.0,
         making_charge REAL NOT NULL,
         quantity INTEGER NOT NULL DEFAULT 1,
         location TEXT NOT NULL,
@@ -229,10 +230,10 @@ class DatabaseHelper {
 
     // Insert default shop settings
     await db.insert('shop_settings', {
-      'shop_name': 'Kamakshi Jewellers',
+      'shop_name': 'Sri Bhargav Rama Jewellers', // Updated shop name
       'address': '123 Main Street, City, State 12345',
       'phone': '9014296309',
-      'email': 'info@kamakshijewellers.com',
+      'email': 'info@sribhargavaramajewellers.com', // Updated email
       'gold_rate': 5500.0, // Sample rate
       'silver_rate': 75.0, // Sample rate
       'default_tax_percent': 3.0,
@@ -267,11 +268,11 @@ class DatabaseHelper {
     }
 
     if (oldVersion < 3) {
-      // Update shop name and phone to Kamakshi Jewellers
+      // Update shop name and phone to Sri Bhargav Rama Jewellers
       try {
         await db.rawUpdate(
           'UPDATE shop_settings SET shop_name = ?, phone = ?, email = ? WHERE id = 1',
-          ['Kamakshi Jewellers', '9014296309', 'info@kamakshijewellers.com'],
+          ['Sri Bhargav Rama Jewellers', '9014296309', 'info@sribhargavaramajewellers.com'], // Updated details
         );
       } catch (e) {
         print('Error updating shop settings: $e');
@@ -289,6 +290,7 @@ class DatabaseHelper {
           purity TEXT NOT NULL,
           gross_weight REAL NOT NULL,
           net_weight REAL NOT NULL,
+          stone_weight REAL NOT NULL DEFAULT 0.0,
           making_charge REAL NOT NULL,
           quantity INTEGER NOT NULL DEFAULT 1,
           location TEXT NOT NULL,
@@ -331,426 +333,21 @@ class DatabaseHelper {
         'CREATE INDEX IF NOT EXISTS idx_inventory_transactions_timestamp ON inventory_transactions (timestamp)',
       );
     }
-  }
 
-  // User operations
-  Future<int> insertUser(User user) async {
-    final db = await database;
-    return await db.insert('users', user.toMap());
-  }
-
-  Future<User?> getUserByUsername(String username) async {
-    final db = await database;
-    final maps = await db.query(
-      'users',
-      where: 'username = ? AND is_active = 1',
-      whereArgs: [username],
-    );
-
-    if (maps.isNotEmpty) {
-      return User.fromMap(maps.first);
-    }
-    return null;
-  }
-
-  Future<List<User>> getAllUsers() async {
-    final db = await database;
-    final maps = await db.query('users', orderBy: 'full_name ASC');
-    return maps.map((map) => User.fromMap(map)).toList();
-  }
-
-  Future<int> updateUser(User user) async {
-    final db = await database;
-    return await db.update(
-      'users',
-      user.toMap(),
-      where: 'id = ?',
-      whereArgs: [user.id],
-    );
-  }
-
-  Future<int> deleteUser(int id) async {
-    final db = await database;
-    return await db.delete('users', where: 'id = ?', whereArgs: [id]);
-  }
-
-  // Customer operations
-  Future<int> insertCustomer(Customer customer) async {
-    final db = await database;
-    return await db.insert('customers', customer.toMap());
-  }
-
-  Future<List<Customer>> getAllCustomers() async {
-    final db = await database;
-    final maps = await db.query('customers', orderBy: 'name ASC');
-    return maps.map((map) => Customer.fromMap(map)).toList();
-  }
-
-  Future<List<Customer>> searchCustomers(String query) async {
-    final db = await database;
-    final maps = await db.query(
-      'customers',
-      where: 'name LIKE ? OR phone LIKE ?',
-      whereArgs: ['%$query%', '%$query%'],
-      orderBy: 'name ASC',
-    );
-    return maps.map((map) => Customer.fromMap(map)).toList();
-  }
-
-  Future<Customer?> getCustomerById(int id) async {
-    final db = await database;
-    final maps = await db.query('customers', where: 'id = ?', whereArgs: [id]);
-
-    if (maps.isNotEmpty) {
-      return Customer.fromMap(maps.first);
-    }
-    return null;
-  }
-
-  Future<int> updateCustomer(Customer customer) async {
-    final db = await database;
-    return await db.update(
-      'customers',
-      customer.toMap(),
-      where: 'id = ?',
-      whereArgs: [customer.id],
-    );
-  }
-
-  Future<int> deleteCustomer(int id) async {
-    final db = await database;
-    return await db.delete('customers', where: 'id = ?', whereArgs: [id]);
-  }
-
-  // Product operations
-  Future<int> insertProduct(Product product) async {
-    final db = await database;
-    return await db.insert('products', product.toMap());
-  }
-
-  Future<List<Product>> getAllProducts() async {
-    final db = await database;
-    final maps = await db.query('products', orderBy: 'name ASC');
-    return maps.map((map) => Product.fromMap(map)).toList();
-  }
-
-  Future<List<Product>> getProductsByType(ProductType type) async {
-    final db = await database;
-    final maps = await db.query(
-      'products',
-      where: 'type = ?',
-      whereArgs: [type.toString().split('.').last],
-      orderBy: 'name ASC',
-    );
-    return maps.map((map) => Product.fromMap(map)).toList();
-  }
-
-  Future<Product?> getProductById(int id) async {
-    final db = await database;
-    final maps = await db.query('products', where: 'id = ?', whereArgs: [id]);
-
-    if (maps.isNotEmpty) {
-      return Product.fromMap(maps.first);
-    }
-    return null;
-  }
-
-  Future<int> updateProduct(Product product) async {
-    final db = await database;
-    return await db.update(
-      'products',
-      product.toMap(),
-      where: 'id = ?',
-      whereArgs: [product.id],
-    );
-  }
-
-  Future<int> deleteProduct(int id) async {
-    final db = await database;
-    return await db.delete('products', where: 'id = ?', whereArgs: [id]);
-  }
-
-  // Invoice operations
-  Future<int> insertInvoice(Invoice invoice) async {
-    final db = await database;
-
-    return await db.transaction((txn) async {
-      // Insert invoice
-      final invoiceId = await txn.insert('invoices', invoice.toMap());
-
-      // Insert invoice items
-      for (final item in invoice.items) {
-        final itemMap = item.toMap();
-        itemMap['invoice_id'] = invoiceId;
-        await txn.insert('invoice_items', itemMap);
+    if (oldVersion < 5) {
+      // Add stone weight column to inventory_items table for existing databases
+      try {
+        await db.execute(
+          'ALTER TABLE inventory_items ADD COLUMN stone_weight REAL NOT NULL DEFAULT 0.0',
+        );
+      } catch (e) {
+        // Column might already exist, continue
+        print('Error adding stone_weight column: $e');
       }
-
-      return invoiceId;
-    });
-  }
-
-  Future<List<Invoice>> getAllInvoices() async {
-    final db = await database;
-    final invoiceMaps = await db.query(
-      'invoices',
-      orderBy: 'invoice_date DESC',
-    );
-
-    List<Invoice> invoices = [];
-    for (final invoiceMap in invoiceMaps) {
-      final items = await getInvoiceItems(invoiceMap['id'] as int);
-      invoices.add(Invoice.fromMap(invoiceMap, items));
-    }
-
-    return invoices;
-  }
-
-  Future<List<InvoiceItem>> getInvoiceItems(int invoiceId) async {
-    final db = await database;
-    final maps = await db.query(
-      'invoice_items',
-      where: 'invoice_id = ?',
-      whereArgs: [invoiceId],
-    );
-    return maps.map((map) => InvoiceItem.fromMap(map)).toList();
-  }
-
-  Future<Invoice?> getInvoiceById(int id) async {
-    final db = await database;
-    final maps = await db.query('invoices', where: 'id = ?', whereArgs: [id]);
-
-    if (maps.isNotEmpty) {
-      final items = await getInvoiceItems(id);
-      return Invoice.fromMap(maps.first, items);
-    }
-    return null;
-  }
-
-  Future<List<Invoice>> getInvoicesByCustomer(int customerId) async {
-    final db = await database;
-    final invoiceMaps = await db.query(
-      'invoices',
-      where: 'customer_id = ?',
-      whereArgs: [customerId],
-      orderBy: 'invoice_date DESC',
-    );
-
-    List<Invoice> invoices = [];
-    for (final invoiceMap in invoiceMaps) {
-      final items = await getInvoiceItems(invoiceMap['id'] as int);
-      invoices.add(Invoice.fromMap(invoiceMap, items));
-    }
-
-    return invoices;
-  }
-
-  Future<List<Invoice>> getInvoicesByDateRange(
-    DateTime startDate,
-    DateTime endDate,
-  ) async {
-    final db = await database;
-    final invoiceMaps = await db.query(
-      'invoices',
-      where: 'invoice_date BETWEEN ? AND ?',
-      whereArgs: [startDate.toIso8601String(), endDate.toIso8601String()],
-      orderBy: 'invoice_date DESC',
-    );
-
-    List<Invoice> invoices = [];
-    for (final invoiceMap in invoiceMaps) {
-      final items = await getInvoiceItems(invoiceMap['id'] as int);
-      invoices.add(Invoice.fromMap(invoiceMap, items));
-    }
-
-    return invoices;
-  }
-
-  Future<int> updateInvoice(Invoice invoice) async {
-    final db = await database;
-    return await db.update(
-      'invoices',
-      invoice.toMap(),
-      where: 'id = ?',
-      whereArgs: [invoice.id],
-    );
-  }
-
-  Future<String> generateInvoiceNumber() async {
-    final db = await database;
-    final result = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM invoices WHERE invoice_date LIKE ?',
-      ['${DateTime.now().year}%'],
-    );
-
-    final count = result.first['count'] as int;
-    final invoiceNumber =
-        'INV-${DateTime.now().year}-${(count + 1).toString().padLeft(4, '0')}';
-    return invoiceNumber;
-  }
-
-  // Shop settings operations
-  Future<ShopSettings?> getShopSettings() async {
-    final db = await database;
-    final maps = await db.query('shop_settings', limit: 1);
-
-    if (maps.isNotEmpty) {
-      return ShopSettings.fromMap(maps.first);
-    }
-    return null;
-  }
-
-  Future<int> updateShopSettings(ShopSettings settings) async {
-    final db = await database;
-    final maps = await db.query('shop_settings', limit: 1);
-
-    if (maps.isNotEmpty) {
-      return await db.update(
-        'shop_settings',
-        settings.toMap(),
-        where: 'id = ?',
-        whereArgs: [maps.first['id']],
-      );
-    } else {
-      return await db.insert('shop_settings', settings.toMap());
     }
   }
 
-  // Analytics and reports
-  Future<Map<String, dynamic>> getDashboardData() async {
-    final db = await database;
-
-    // Today's sales
-    final today = DateTime.now();
-    final todayStart = DateTime(today.year, today.month, today.day);
-    final todayEnd = todayStart.add(const Duration(days: 1));
-
-    final todaySalesResult = await db.rawQuery(
-      '''
-      SELECT SUM(total_amount) as total, COUNT(*) as count 
-      FROM invoices 
-      WHERE invoice_date BETWEEN ? AND ? AND payment_status != 'cancelled'
-    ''',
-      [todayStart.toIso8601String(), todayEnd.toIso8601String()],
-    );
-
-    // This month's sales
-    final monthStart = DateTime(today.year, today.month, 1);
-    final monthEnd = DateTime(today.year, today.month + 1, 1);
-
-    final monthSalesResult = await db.rawQuery(
-      '''
-      SELECT SUM(total_amount) as total, COUNT(*) as count 
-      FROM invoices 
-      WHERE invoice_date BETWEEN ? AND ? AND payment_status != 'cancelled'
-    ''',
-      [monthStart.toIso8601String(), monthEnd.toIso8601String()],
-    );
-
-    // Total customers
-    final customerCountResult = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM customers',
-    );
-
-    // Total products
-    final productCountResult = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM products',
-    );
-
-    // Pending invoices
-    final pendingInvoicesResult = await db.rawQuery('''
-      SELECT COUNT(*) as count, SUM(total_amount) as total 
-      FROM invoices 
-      WHERE payment_status = 'pending'
-    ''');
-
-    return {
-      'todaySales': todaySalesResult.first['total'] ?? 0.0,
-      'todayInvoiceCount': todaySalesResult.first['count'] ?? 0,
-      'monthSales': monthSalesResult.first['total'] ?? 0.0,
-      'monthInvoiceCount': monthSalesResult.first['count'] ?? 0,
-      'customerCount': customerCountResult.first['count'] ?? 0,
-      'productCount': productCountResult.first['count'] ?? 0,
-      'pendingInvoiceCount': pendingInvoicesResult.first['count'] ?? 0,
-      'pendingInvoiceAmount': pendingInvoicesResult.first['total'] ?? 0.0,
-    };
-  }
-
-  Future<List<Map<String, dynamic>>> getSalesReportByDateRange(
-    DateTime startDate,
-    DateTime endDate,
-  ) async {
-    final db = await database;
-
-    return await db.rawQuery(
-      '''
-      SELECT 
-        DATE(invoice_date) as date,
-        COUNT(*) as invoice_count,
-        SUM(total_amount) as total_sales,
-        SUM(tax_amount) as total_tax
-      FROM invoices 
-      WHERE invoice_date BETWEEN ? AND ? 
-        AND payment_status != 'cancelled'
-      GROUP BY DATE(invoice_date)
-      ORDER BY date DESC
-    ''',
-      [startDate.toIso8601String(), endDate.toIso8601String()],
-    );
-  }
-
-  Future<List<Map<String, dynamic>>> getTopCustomers(int limit) async {
-    final db = await database;
-
-    return await db.rawQuery(
-      '''
-      SELECT 
-        c.id,
-        c.name,
-        c.phone,
-        COUNT(i.id) as invoice_count,
-        SUM(i.total_amount) as total_purchases
-      FROM customers c
-      LEFT JOIN invoices i ON c.id = i.customer_id
-      WHERE i.payment_status != 'cancelled' OR i.payment_status IS NULL
-      GROUP BY c.id, c.name, c.phone
-      ORDER BY total_purchases DESC
-      LIMIT ?
-    ''',
-      [limit],
-    );
-  }
-
-  Future<List<Map<String, dynamic>>> getTopProducts(int limit) async {
-    final db = await database;
-
-    return await db.rawQuery(
-      '''
-      SELECT 
-        ii.item_name,
-        ii.item_type,
-        SUM(ii.quantity) as total_quantity,
-        SUM(ii.item_total) as total_sales,
-        COUNT(DISTINCT ii.invoice_id) as invoice_count
-      FROM invoice_items ii
-      JOIN invoices i ON ii.invoice_id = i.id
-      WHERE i.payment_status != 'cancelled'
-      GROUP BY ii.item_name, ii.item_type
-      ORDER BY total_sales DESC
-      LIMIT ?
-    ''',
-      [limit],
-    );
-  }
-
-  // Close database
-  Future<void> close() async {
-    final db = await database;
-    await db.close();
-  }
-
-  // ========== INVENTORY MANAGEMENT OPERATIONS ==========
-
-  // Inventory Item operations
+  // Inventory item operations
   Future<int> insertInventoryItem(Map<String, dynamic> item) async {
     final db = await database;
     return await db.insert('inventory_items', item);
@@ -1019,6 +616,510 @@ class DatabaseHelper {
       LIMIT ?
     ''',
       [limit],
+    );
+  }
+
+  // Get customer by ID
+  Future<Map<String, dynamic>?> getCustomerById(int id) async {
+    final db = await database;
+    final maps = await db.query('customers', where: 'id = ?', whereArgs: [id]);
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  // Get customer by ID as Customer object
+  Future<Customer?> getCustomerByIdAsCustomer(int id) async {
+    final db = await database;
+    final maps = await db.query('customers', where: 'id = ?', whereArgs: [id]);
+
+    if (maps.isNotEmpty) {
+      return Customer.fromMap(maps.first);
+    }
+    return null;
+  }
+
+  // Get shop settings
+  Future<Map<String, dynamic>?> getShopSettings() async {
+    final db = await database;
+    final maps = await db.query('shop_settings', limit: 1);
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  // Get shop settings as ShopSettings object
+  Future<ShopSettings?> getShopSettingsAsObject() async {
+    final db = await database;
+    final maps = await db.query('shop_settings', limit: 1);
+
+    if (maps.isNotEmpty) {
+      return ShopSettings.fromMap(maps.first);
+    }
+    return null;
+  }
+
+  // Update shop settings
+  Future<int> updateShopSettings(Map<String, dynamic> settings) async {
+    final db = await database;
+    final maps = await db.query('shop_settings', limit: 1);
+
+    if (maps.isNotEmpty) {
+      return await db.update(
+        'shop_settings',
+        settings,
+        where: 'id = ?',
+        whereArgs: [maps.first['id']],
+      );
+    } else {
+      return await db.insert('shop_settings', settings);
+    }
+  }
+
+  // Get all invoices
+  Future<List<Map<String, dynamic>>> getAllInvoices() async {
+    final db = await database;
+    final invoiceMaps = await db.query('invoices', orderBy: 'invoice_date DESC');
+
+    List<Map<String, dynamic>> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceWithItems = Map<String, dynamic>.from(invoiceMap);
+      invoiceWithItems['items'] = items;
+      invoices.add(invoiceWithItems);
+    }
+
+    return invoices;
+  }
+
+  // Get all invoices as Invoice objects
+  Future<List<Invoice>> getAllInvoicesAsInvoiceObjects() async {
+    final db = await database;
+    final invoiceMaps = await db.query('invoices', orderBy: 'invoice_date DESC');
+
+    List<Invoice> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
+      invoices.add(invoice);
+    }
+
+    return invoices;
+  }
+
+  // Get invoice items by invoice ID
+  Future<List<Map<String, dynamic>>> getInvoiceItems(int invoiceId) async {
+    final db = await database;
+    final maps = await db.query(
+      'invoice_items',
+      where: 'invoice_id = ?',
+      whereArgs: [invoiceId],
+    );
+    return maps;
+  }
+
+  // Get invoices by customer ID
+  Future<List<Map<String, dynamic>>> getInvoicesByCustomer(int customerId) async {
+    final db = await database;
+    final invoiceMaps = await db.query(
+      'invoices',
+      where: 'customer_id = ?',
+      whereArgs: [customerId],
+      orderBy: 'invoice_date DESC',
+    );
+
+    List<Map<String, dynamic>> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceWithItems = Map<String, dynamic>.from(invoiceMap);
+      invoiceWithItems['items'] = items;
+      invoices.add(invoiceWithItems);
+    }
+
+    return invoices;
+  }
+
+  // Get invoices by customer ID as Invoice objects
+  Future<List<Invoice>> getInvoicesByCustomerAsInvoiceObjects(int customerId) async {
+    final db = await database;
+    final invoiceMaps = await db.query(
+      'invoices',
+      where: 'customer_id = ?',
+      whereArgs: [customerId],
+      orderBy: 'invoice_date DESC',
+    );
+
+    List<Invoice> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
+      invoices.add(invoice);
+    }
+
+    return invoices;
+  }
+
+  // Get invoices by date range
+  Future<List<Map<String, dynamic>>> getInvoicesByDateRange(
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    final db = await database;
+    final invoiceMaps = await db.query(
+      'invoices',
+      where: 'invoice_date BETWEEN ? AND ?',
+      whereArgs: [startDate.toIso8601String(), endDate.toIso8601String()],
+      orderBy: 'invoice_date DESC',
+    );
+
+    List<Map<String, dynamic>> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceWithItems = Map<String, dynamic>.from(invoiceMap);
+      invoiceWithItems['items'] = items;
+      invoices.add(invoiceWithItems);
+    }
+
+    return invoices;
+  }
+
+  // Get invoices by date range as Invoice objects
+  Future<List<Invoice>> getInvoicesByDateRangeAsInvoiceObjects(
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    final db = await database;
+    final invoiceMaps = await db.query(
+      'invoices',
+      where: 'invoice_date BETWEEN ? AND ?',
+      whereArgs: [startDate.toIso8601String(), endDate.toIso8601String()],
+      orderBy: 'invoice_date DESC',
+    );
+
+    List<Invoice> invoices = [];
+    for (final invoiceMap in invoiceMaps) {
+      final items = await getInvoiceItems(invoiceMap['id'] as int);
+      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
+      invoices.add(invoice);
+    }
+
+    return invoices;
+  }
+
+  // Update invoice
+  Future<int> updateInvoice(Invoice invoice) async {
+    final db = await database;
+    return await db.update(
+      'invoices',
+      {
+        'invoice_number': invoice.invoiceNumber,
+        'customer_id': invoice.customerId,
+        'user_id': invoice.userId,
+        'invoice_date': invoice.invoiceDate.toIso8601String(),
+        'subtotal': invoice.subtotal,
+        'discount_amount': invoice.discountAmount,
+        'discount_percent': invoice.discountPercent,
+        'tax_percent': invoice.taxPercent,
+        'tax_amount': invoice.taxAmount,
+        'total_amount': invoice.totalAmount,
+        'payment_status': invoice.paymentStatus.toString().split('.').last,
+        'notes': invoice.notes,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [invoice.id],
+    );
+  }
+
+  // Insert invoice
+  Future<int> insertInvoice(Invoice invoice) async {
+    final db = await database;
+    final invoiceId = await db.insert('invoices', {
+      'invoice_number': invoice.invoiceNumber,
+      'customer_id': invoice.customerId,
+      'user_id': invoice.userId,
+      'invoice_date': invoice.invoiceDate.toIso8601String(),
+      'subtotal': invoice.subtotal,
+      'discount_amount': invoice.discountAmount,
+      'discount_percent': invoice.discountPercent,
+      'tax_percent': invoice.taxPercent,
+      'tax_amount': invoice.taxAmount,
+      'total_amount': invoice.totalAmount,
+      'payment_status': invoice.paymentStatus.toString().split('.').last,
+      'notes': invoice.notes,
+      'created_at': invoice.createdAt.toIso8601String(),
+      'updated_at': invoice.updatedAt?.toIso8601String(),
+    });
+
+    // Insert invoice items
+    for (final item in invoice.items) {
+      await db.insert('invoice_items', {
+        'invoice_id': invoiceId,
+        'product_id': item.productId,
+        'item_name': item.itemName,
+        'item_type': item.itemType.toString().split('.').last,
+        'purity': item.purity,
+        'weight': item.weight,
+        'current_rate': item.currentRate,
+        'making_charges': item.makingCharges,
+        'wastage_percent': item.wastagePercent,
+        'stone_charges': item.stoneCharges,
+        'item_total': item.itemTotal,
+        'quantity': item.quantity,
+      });
+    }
+
+    return invoiceId;
+  }
+
+  // Generate unique invoice number
+  Future<String> generateInvoiceNumber() async {
+    final db = await database;
+    final result = await db.rawQuery(
+      'SELECT MAX(id) as max_id FROM invoices WHERE invoice_number LIKE ?',
+      ['INV-%'],
+    );
+    
+    int maxId = 0;
+    if (result.isNotEmpty && result.first['max_id'] != null) {
+      maxId = result.first['max_id'] as int;
+    }
+    
+    // Format invoice number as INV-YYYYMMDD-### (e.g., INV-20230101-001)
+    String dateStr = DateTime.now().toString().split(' ')[0].replaceAll('-', '');
+    String invoiceNumber = 'INV-$dateStr-${(maxId + 1).toString().padLeft(3, '0')}';
+    
+    return invoiceNumber;
+  }
+
+  // Search customers
+  Future<List<Customer>> searchCustomers(String query) async {
+    final db = await database;
+    final maps = await db.query(
+      'customers',
+      where: 'name LIKE ? OR phone LIKE ? OR email LIKE ?',
+      whereArgs: ['%$query%', '%$query%', '%$query%'],
+      orderBy: 'name',
+    );
+
+    return maps.map((map) => Customer.fromMap(map)).toList();
+  }
+
+  // Insert customer
+  Future<int> insertCustomer(Customer customer) async {
+    final db = await database;
+    return await db.insert('customers', {
+      'name': customer.name,
+      'phone': customer.phone,
+      'email': customer.email,
+      'address': customer.address,
+      'gstin': customer.gstin,
+      'created_at': customer.createdAt.toIso8601String(),
+      'updated_at': customer.updatedAt?.toIso8601String(),
+    });
+  }
+
+  // Update product
+  Future<int> updateProduct(Product product) async {
+    final db = await database;
+    return await db.update(
+      'products',
+      {
+        'name': product.name,
+        'type': product.type.toString().split('.').last,
+        'purity': product.purity,
+        'weight': product.weight,
+        'making_charges': product.makingCharges,
+        'wastage_percent': product.wastagePercent,
+        'stone_charges': product.stoneCharges,
+        'description': product.description,
+        'stock_quantity': product.stockQuantity,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [product.id],
+    );
+  }
+
+  // Delete product
+  Future<int> deleteProduct(int id) async {
+    final db = await database;
+    return await db.delete(
+      'products',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Insert product
+  Future<int> insertProduct(Product product) async {
+    final db = await database;
+    return await db.insert('products', {
+      'name': product.name,
+      'type': product.type.toString().split('.').last,
+      'purity': product.purity,
+      'weight': product.weight,
+      'making_charges': product.makingCharges,
+      'wastage_percent': product.wastagePercent,
+      'stone_charges': product.stoneCharges,
+      'description': product.description,
+      'stock_quantity': product.stockQuantity,
+      'created_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  // Get all products
+  Future<List<Product>> getAllProducts() async {
+    final db = await database;
+    final maps = await db.query('products', orderBy: 'name');
+    return maps.map((map) => Product.fromMap(map)).toList();
+  }
+
+  // Get products by type
+  Future<List<Product>> getProductsByType(ProductType type) async {
+    final db = await database;
+    final maps = await db.query(
+      'products',
+      where: 'type = ?',
+      whereArgs: [type.toString().split('.').last],
+      orderBy: 'name',
+    );
+    return maps.map((map) => Product.fromMap(map)).toList();
+  }
+
+  // Get product by ID
+  Future<Product?> getProductById(int id) async {
+    final db = await database;
+    final maps = await db.query(
+      'products',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (maps.isNotEmpty) {
+      return Product.fromMap(maps.first);
+    }
+    return null;
+  }
+
+  // Get dashboard data
+  Future<Map<String, dynamic>> getDashboardData() async {
+    final db = await database;
+    
+    // Get today's date range
+    final today = DateTime.now();
+    final startOfDay = DateTime(today.year, today.month, today.day);
+    final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
+    
+    // Get month's date range
+    final startOfMonth = DateTime(today.year, today.month, 1);
+    final endOfMonth = DateTime(today.year, today.month + 1, 0, 23, 59, 59);
+    
+    // Today's sales
+    final todaySalesResult = await db.rawQuery(
+      'SELECT SUM(total_amount) as total FROM invoices WHERE invoice_date BETWEEN ? AND ?',
+      [startOfDay.toIso8601String(), endOfDay.toIso8601String()],
+    );
+    final todaySales = todaySalesResult.first['total'] as double? ?? 0.0;
+    
+    // Today's invoice count
+    final todayInvoiceCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM invoices WHERE invoice_date BETWEEN ? AND ?',
+      [startOfDay.toIso8601String(), endOfDay.toIso8601String()],
+    );
+    final todayInvoiceCount = todayInvoiceCountResult.first['count'] as int;
+    
+    // Month's sales
+    final monthSalesResult = await db.rawQuery(
+      'SELECT SUM(total_amount) as total FROM invoices WHERE invoice_date BETWEEN ? AND ?',
+      [startOfMonth.toIso8601String(), endOfMonth.toIso8601String()],
+    );
+    final monthSales = monthSalesResult.first['total'] as double? ?? 0.0;
+    
+    // Month's invoice count
+    final monthInvoiceCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM invoices WHERE invoice_date BETWEEN ? AND ?',
+      [startOfMonth.toIso8601String(), endOfMonth.toIso8601String()],
+    );
+    final monthInvoiceCount = monthInvoiceCountResult.first['count'] as int;
+    
+    // Customer count
+    final customerCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM customers',
+    );
+    final customerCount = customerCountResult.first['count'] as int;
+    
+    // Product count
+    final productCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM products',
+    );
+    final productCount = productCountResult.first['count'] as int;
+    
+    // Pending invoice count
+    final pendingInvoiceCountResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM invoices WHERE payment_status = ?',
+      ['pending'],
+    );
+    final pendingInvoiceCount = pendingInvoiceCountResult.first['count'] as int;
+    
+    // Pending invoice amount
+    final pendingInvoiceAmountResult = await db.rawQuery(
+      'SELECT SUM(total_amount) as total FROM invoices WHERE payment_status = ?',
+      ['pending'],
+    );
+    final pendingInvoiceAmount = pendingInvoiceAmountResult.first['total'] as double? ?? 0.0;
+    
+    return {
+      'todaySales': todaySales,
+      'todayInvoiceCount': todayInvoiceCount,
+      'monthSales': monthSales,
+      'monthInvoiceCount': monthInvoiceCount,
+      'customerCount': customerCount,
+      'productCount': productCount,
+      'pendingInvoiceCount': pendingInvoiceCount,
+      'pendingInvoiceAmount': pendingInvoiceAmount,
+    };
+  }
+
+  // Get all customers
+  Future<List<Customer>> getAllCustomers() async {
+    final db = await database;
+    final maps = await db.query('customers', orderBy: 'name');
+    return maps.map((map) => Customer.fromMap(map)).toList();
+  }
+
+  // Update customer
+  Future<int> updateCustomer(Customer customer) async {
+    final db = await database;
+    return await db.update(
+      'customers',
+      {
+        'name': customer.name,
+        'phone': customer.phone,
+        'email': customer.email,
+        'address': customer.address,
+        'gstin': customer.gstin,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [customer.id],
+    );
+  }
+
+  // Delete customer
+  Future<int> deleteCustomer(int id) async {
+    final db = await database;
+    return await db.delete(
+      'customers',
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 }

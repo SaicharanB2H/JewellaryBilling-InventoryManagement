@@ -6,6 +6,7 @@ class InventoryItem {
   final String purity;
   final double grossWeight;
   final double netWeight;
+  final double stoneWeight;
   final double makingCharge;
   final int quantity;
   final String location;
@@ -22,6 +23,7 @@ class InventoryItem {
     required this.purity,
     required this.grossWeight,
     required this.netWeight,
+    required this.stoneWeight,
     required this.makingCharge,
     required this.quantity,
     required this.location,
@@ -40,6 +42,7 @@ class InventoryItem {
       'purity': purity,
       'gross_weight': grossWeight,
       'net_weight': netWeight,
+      'stone_weight': stoneWeight,
       'making_charge': makingCharge,
       'quantity': quantity,
       'location': location,
@@ -59,6 +62,7 @@ class InventoryItem {
       purity: map['purity'] as String,
       grossWeight: (map['gross_weight'] as num).toDouble(),
       netWeight: (map['net_weight'] as num).toDouble(),
+      stoneWeight: (map['stone_weight'] as num).toDouble(),
       makingCharge: (map['making_charge'] as num).toDouble(),
       quantity: map['quantity'] as int,
       location: map['location'] as String,
@@ -77,6 +81,7 @@ class InventoryItem {
     String? purity,
     double? grossWeight,
     double? netWeight,
+    double? stoneWeight,
     double? makingCharge,
     int? quantity,
     String? location,
@@ -93,6 +98,7 @@ class InventoryItem {
       purity: purity ?? this.purity,
       grossWeight: grossWeight ?? this.grossWeight,
       netWeight: netWeight ?? this.netWeight,
+      stoneWeight: stoneWeight ?? this.stoneWeight,
       makingCharge: makingCharge ?? this.makingCharge,
       quantity: quantity ?? this.quantity,
       location: location ?? this.location,

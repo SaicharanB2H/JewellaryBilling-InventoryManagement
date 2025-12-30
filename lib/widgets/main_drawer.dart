@@ -8,6 +8,7 @@ import '../screens/inventory/add_item_screen.dart';
 import '../screens/inventory/scan_screen.dart';
 import '../screens/inventory/all_items_screen.dart';
 import '../screens/inventory/inventory_reports_screen.dart';
+import '../update_shop_name_screen.dart'; // Add this import
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({super.key});
@@ -25,60 +26,39 @@ class MainDrawer extends StatelessWidget {
               ),
             ),
             accountName: Text(
-              'Jewelry Shop Admin',
+              'BhargavCharan admin',
               style: GoogleFonts.lato(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
+                color: Colors.black87, // Darker text for better visibility
               ),
             ),
             accountEmail: Text(
-              'admin@jewelryshop.com',
-              style: GoogleFonts.lato(fontSize: 14),
+              'saicharanb2h@gmail.com',
+              style: GoogleFonts.lato(
+                fontSize: 14,
+                color: Colors.black54, // Darker text for better visibility
+              ),
             ),
             currentAccountPicture: CircleAvatar(
               backgroundColor: Colors.white,
-              child: Text(
-                'A',
-                style: GoogleFonts.lato(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFFFFD700),
-                ),
+              child: Icon(
+                Icons.store,
+                color: Colors.amber[800],
+                size: 32,
               ),
             ),
           ),
-
-          // Menu Items
+          // Navigation Items
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
                 _buildDrawerItem(
-                  icon: Icons.dashboard,
+                  icon: Icons.home,
                   title: 'Dashboard',
                   onTap: () {
-                    Navigator.pop(context);
-                    // Navigate to dashboard
-                  },
-                ),
-                _buildDrawerItem(
-                  icon: Icons.people,
-                  title: 'Customers',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CustomersScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildDrawerItem(
-                  icon: Icons.inventory,
-                  title: 'Products',
-                  onTap: () {
-                    Navigator.pop(context);
-                    // Navigate to products
+                    Navigator.popUntil(context, ModalRoute.withName('/'));
                   },
                 ),
                 _buildDrawerItem(
@@ -86,7 +66,8 @@ class MainDrawer extends StatelessWidget {
                   title: 'New Bill',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const NewBillScreen(),
                       ),
@@ -98,7 +79,8 @@ class MainDrawer extends StatelessWidget {
                   title: 'Bills History',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const BillsHistoryScreen(),
                       ),
@@ -106,34 +88,38 @@ class MainDrawer extends StatelessWidget {
                   },
                 ),
                 _buildDrawerItem(
-                  icon: Icons.analytics,
-                  title: 'Reports',
+                  icon: Icons.people,
+                  title: 'Customers',
                   onTap: () {
                     Navigator.pop(context);
-                    // Navigate to reports
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const CustomersScreen(),
+                      ),
+                    );
                   },
                 ),
                 const Divider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
+                // Inventory Section
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Text(
-                    'INVENTORY MANAGEMENT',
-                    style: GoogleFonts.lato(
+                    'INVENTORY',
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
+                      color: Colors.grey,
                     ),
                   ),
                 ),
                 _buildDrawerItem(
-                  icon: Icons.dashboard_outlined,
-                  title: 'Inventory Dashboard',
+                  icon: Icons.inventory,
+                  title: 'Dashboard',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const InventoryDashboardScreen(),
                       ),
@@ -141,11 +127,12 @@ class MainDrawer extends StatelessWidget {
                   },
                 ),
                 _buildDrawerItem(
-                  icon: Icons.add_box_outlined,
+                  icon: Icons.add,
                   title: 'Add New Item',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const AddItemScreen(),
                       ),
@@ -154,10 +141,11 @@ class MainDrawer extends StatelessWidget {
                 ),
                 _buildDrawerItem(
                   icon: Icons.qr_code_scanner,
-                  title: 'Scan Barcode',
+                  title: 'Scan Item',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const ScanScreen(),
                       ),
@@ -165,11 +153,12 @@ class MainDrawer extends StatelessWidget {
                   },
                 ),
                 _buildDrawerItem(
-                  icon: Icons.list_alt,
-                  title: 'View All Items',
+                  icon: Icons.list,
+                  title: 'All Items',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const AllItemsScreen(),
                       ),
@@ -177,11 +166,12 @@ class MainDrawer extends StatelessWidget {
                   },
                 ),
                 _buildDrawerItem(
-                  icon: Icons.assessment_outlined,
-                  title: 'Inventory Reports',
+                  icon: Icons.bar_chart,
+                  title: 'Reports',
                   onTap: () {
                     Navigator.pop(context);
-                    Navigator.of(context).push(
+                    Navigator.push(
+                      context,
                       MaterialPageRoute(
                         builder: (context) => const InventoryReportsScreen(),
                       ),
@@ -189,45 +179,64 @@ class MainDrawer extends StatelessWidget {
                   },
                 ),
                 const Divider(),
+                // Settings Section
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    'SETTINGS',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
                 _buildDrawerItem(
-                  icon: Icons.price_change,
-                  title: 'Gold/Silver Rates',
+                  icon: Icons.store,
+                  title: 'Update Shop Name',
+                  onTap: () async {
+                    Navigator.pop(context);
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const UpdateShopNameScreen(),
+                      ),
+                    );
+                    // If shop name was updated, refresh the app
+                    if (result == true) {
+                      // Show a snackbar to indicate success
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Shop name updated successfully!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
+                const Spacer(),
+                _buildDrawerItem(
+                  icon: Icons.help_outline,
+                  title: 'Help & Support',
                   onTap: () {
                     Navigator.pop(context);
-                    // Navigate to rates
+                    // Show help dialog
                   },
                 ),
                 _buildDrawerItem(
-                  icon: Icons.settings,
-                  title: 'Settings',
+                  icon: Icons.info_outline,
+                  title: 'About',
                   onTap: () {
                     Navigator.pop(context);
-                    // Navigate to settings
+                    _showAboutDialog(context);
                   },
                 ),
+                const SizedBox(height: 16),
               ],
             ),
           ),
-
-          // Footer
-          const Divider(),
-          _buildDrawerItem(
-            icon: Icons.help_outline,
-            title: 'Help & Support',
-            onTap: () {
-              Navigator.pop(context);
-              // Show help dialog
-            },
-          ),
-          _buildDrawerItem(
-            icon: Icons.info_outline,
-            title: 'About',
-            onTap: () {
-              Navigator.pop(context);
-              _showAboutDialog(context);
-            },
-          ),
-          const SizedBox(height: 16),
         ],
       ),
     );
@@ -239,8 +248,8 @@ class MainDrawer extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: const Color(0xFFFFD700)),
-      title: Text(title, style: GoogleFonts.lato(fontWeight: FontWeight.w500)),
+      leading: Icon(icon, color: Colors.black87), // Changed from amber to black for better visibility
+      title: Text(title, style: GoogleFonts.lato(fontWeight: FontWeight.w500, color: Colors.black87)),
       onTap: onTap,
       dense: true,
     );
@@ -260,13 +269,22 @@ class MainDrawer extends StatelessWidget {
           ),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.diamond, color: Colors.white, size: 30),
+        child: const Icon(
+          Icons.store,
+          color: Colors.white,
+          size: 30,
+        ),
       ),
       children: [
+        const SizedBox(height: 16),
         Text(
-          'A comprehensive billing solution for gold and silver jewelry shops. '
-          'Manage customers, products, invoicing, and reports all in one place.',
-          style: GoogleFonts.lato(),
+          'A comprehensive billing and inventory management solution for jewelry shops.',
+          style: GoogleFonts.lato(fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Developed with Flutter and SQLite',
+          style: GoogleFonts.lato(fontSize: 12, color: Colors.grey),
         ),
       ],
     );

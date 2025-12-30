@@ -38,7 +38,7 @@ class DataExportService {
 
       // Add invoice data
       for (var invoice in invoices) {
-        Customer? customer = await _dbHelper.getCustomerById(
+        Customer? customer = await _dbHelper.getCustomerByIdAsCustomer(
           invoice.customerId,
         );
 
@@ -95,7 +95,7 @@ class DataExportService {
 
       // Add detailed invoice data
       for (var invoice in invoices) {
-        Customer? customer = await _dbHelper.getCustomerById(
+        Customer? customer = await _dbHelper.getCustomerByIdAsCustomer(
           invoice.customerId,
         );
 
@@ -184,7 +184,7 @@ class DataExportService {
       // Add invoice data
       int row = 2;
       for (var invoice in invoices) {
-        Customer? customer = await _dbHelper.getCustomerById(
+        Customer? customer = await _dbHelper.getCustomerByIdAsCustomer(
           invoice.customerId,
         );
 
@@ -257,7 +257,7 @@ class DataExportService {
       // Add items data
       int itemRow = 2;
       for (var invoice in invoices) {
-        Customer? customer = await _dbHelper.getCustomerById(
+        Customer? customer = await _dbHelper.getCustomerByIdAsCustomer(
           invoice.customerId,
         );
 
@@ -323,7 +323,7 @@ class DataExportService {
       List<Map<String, dynamic>> exportData = [];
 
       for (var invoice in invoices) {
-        Customer? customer = await _dbHelper.getCustomerById(
+        Customer? customer = await _dbHelper.getCustomerByIdAsCustomer(
           invoice.customerId,
         );
 
@@ -419,11 +419,11 @@ class DataExportService {
     int? customerId,
   }) async {
     if (startDate != null && endDate != null) {
-      return await _dbHelper.getInvoicesByDateRange(startDate, endDate);
+      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(startDate, endDate);
     } else if (customerId != null) {
-      return await _dbHelper.getInvoicesByCustomer(customerId);
+      return await _dbHelper.getInvoicesByCustomerAsInvoiceObjects(customerId);
     } else {
-      return await _dbHelper.getAllInvoices();
+      return await _dbHelper.getAllInvoicesAsInvoiceObjects();
     }
   }
 

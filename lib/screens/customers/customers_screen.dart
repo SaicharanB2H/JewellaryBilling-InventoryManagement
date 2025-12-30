@@ -47,12 +47,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete Customer'),
-        content: Text('Are you sure you want to delete ${customer.name}?'),
+        title: Text('Delete Customer', style: GoogleFonts.lato(color: Colors.black87)),
+        content: Text('Are you sure you want to delete ${customer.name}?', style: GoogleFonts.lato(color: Colors.black87)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel'),
+            child: Text('Cancel', style: GoogleFonts.lato(color: Colors.black87)),
           ),
           TextButton(
             onPressed: () async {
@@ -71,7 +71,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 );
               }
             },
-            child: Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text('Delete', style: GoogleFonts.lato(color: Colors.red))
           ),
         ],
       ),
@@ -81,6 +81,15 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Customers',
+          style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFFFFD700),
+        foregroundColor: Colors.black87, // Darker text for better visibility
+        elevation: 0,
+      ),
       body: Column(
         children: [
           // Search Bar
@@ -103,10 +112,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     controller: _searchController,
                     decoration: InputDecoration(
                       hintText: 'Search customers by name or phone...',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search, color: Colors.black87), // Changed to black for better visibility
                       suffixIcon: _isSearching
                           ? IconButton(
-                              icon: const Icon(Icons.clear),
+                              icon: const Icon(Icons.clear, color: Colors.black87), // Changed to black for better visibility
                               onPressed: () {
                                 _searchController.clear();
                                 Provider.of<CustomerProvider>(
@@ -282,6 +291,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           style: GoogleFonts.lato(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
+                            color: Colors.black87, // Darker text for better visibility
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -329,7 +339,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           children: [
                             const Icon(Icons.edit, size: 18),
                             const SizedBox(width: 8),
-                            Text('Edit'),
+                            Text('Edit', style: GoogleFonts.lato(color: Colors.black87))
                           ],
                         ),
                       ),

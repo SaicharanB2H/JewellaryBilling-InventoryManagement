@@ -17,6 +17,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
   final _formKey = GlobalKey<FormState>();
   final _grossWeightController = TextEditingController();
   final _netWeightController = TextEditingController();
+  final _stoneWeightController = TextEditingController();
   final _makingChargeController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   final _locationController = TextEditingController();
@@ -66,12 +67,14 @@ class _AddItemScreenState extends State<AddItemScreen> {
     try {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
 
+      final stoneWeight = _stoneWeightController.text.isEmpty ? 0.0 : double.parse(_stoneWeightController.text);
       final item = await provider.createInventoryItem(
         category: _selectedCategory,
         material: _selectedMaterial,
         purity: _selectedPurity,
         grossWeight: double.parse(_grossWeightController.text),
         netWeight: double.parse(_netWeightController.text),
+        stoneWeight: stoneWeight,
         makingCharge: double.parse(_makingChargeController.text),
         quantity: int.parse(_quantityController.text),
         location: _locationController.text,
@@ -114,6 +117,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
   void dispose() {
     _grossWeightController.dispose();
     _netWeightController.dispose();
+    _stoneWeightController.dispose();
     _makingChargeController.dispose();
     _quantityController.dispose();
     _locationController.dispose();
@@ -278,6 +282,24 @@ class _AddItemScreenState extends State<AddItemScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _stoneWeightController,
+                      decoration: const InputDecoration(
+                        labelText: 'Stone Weight (g)',
+                        border: OutlineInputBorder(),
+                        suffixText: 'g',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (value) {
+                        if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
+                          return 'Invalid number';
+                        }
+                        return null;
+                      },
                     ),
                   ],
                 ),

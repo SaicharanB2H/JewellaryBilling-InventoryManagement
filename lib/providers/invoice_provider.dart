@@ -48,6 +48,7 @@ class InvoiceProvider extends ChangeNotifier {
     String? notes,
     double cgstPercent = 1.5, // Default CGST percentage
     double sgstPercent = 1.5, // Default SGST percentage
+    double stonePricePerCarat = 5000.0, // Default stone price per carat
   }) async {
     _setLoading(true);
     _setError(null);
@@ -65,6 +66,7 @@ class InvoiceProvider extends ChangeNotifier {
         notes: notes,
         cgstPercent: cgstPercent,
         sgstPercent: sgstPercent,
+        stonePricePerCarat: stonePricePerCarat,
       );
 
       // Save to database
@@ -91,7 +93,7 @@ class InvoiceProvider extends ChangeNotifier {
 
     try {
       // Get customer details
-      Customer? customer = await _databaseHelper.getCustomerById(
+      Customer? customer = await _databaseHelper.getCustomerByIdAsCustomer(
         invoice.customerId,
       );
       if (customer == null) {
@@ -99,7 +101,7 @@ class InvoiceProvider extends ChangeNotifier {
       }
 
       // Get shop settings
-      ShopSettings? shopSettings = await _databaseHelper.getShopSettings();
+      ShopSettings? shopSettings = await _databaseHelper.getShopSettingsAsObject();
 
       // Generate and open PDF
       String filePath = await _pdfService.savePdfAndOpen(

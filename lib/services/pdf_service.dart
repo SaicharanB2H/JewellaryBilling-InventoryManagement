@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -21,10 +20,10 @@ class PdfService {
 
     // Default shop settings if not provided
     shopSettings ??= ShopSettings(
-      shopName: 'Kamakshi Jewellers',
+      shopName: 'Sri Bhargav Rama Jewellers',
       address: '123 Main Street, City, State 12345',
       phone: '9014296309',
-      email: 'info@kamakshijewellers.com',
+      email: 'info@sribhargavaramajewellers.com',
       goldRate: 5500.0,
       silverRate: 75.0,
       defaultTaxPercent: 3.0,

@@ -345,6 +345,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               'Net Weight',
               '${widget.item.netWeight.toStringAsFixed(2)} g',
             ),
+            _buildInfoRow(
+              'Stone Weight',
+              '${widget.item.stoneWeight.toStringAsFixed(2)} g',
+            ),
+            _buildInfoRow(
+              'Metal Weight',
+              '${(widget.item.netWeight - widget.item.stoneWeight).toStringAsFixed(2)} g',
+            ),
           ],
         ),
       ),

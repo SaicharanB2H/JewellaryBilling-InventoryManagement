@@ -19,7 +19,7 @@ class CustomerService {
 
   // Get customer by ID
   Future<Customer?> getCustomerById(int id) async {
-    return await _dbHelper.getCustomerById(id);
+    return await _dbHelper.getCustomerByIdAsCustomer(id);
   }
 
   // Add new customer
@@ -95,7 +95,7 @@ class CustomerService {
   Future<CustomerResult> deleteCustomer(int id) async {
     try {
       // Check if customer has any invoices
-      final invoices = await _dbHelper.getInvoicesByCustomer(id);
+      final invoices = await _dbHelper.getInvoicesByCustomerAsInvoiceObjects(id);
       if (invoices.isNotEmpty) {
         return CustomerResult(
           success: false,
@@ -125,7 +125,7 @@ class CustomerService {
 
   // Get customer purchase history
   Future<List<Invoice>> getCustomerPurchaseHistory(int customerId) async {
-    return await _dbHelper.getInvoicesByCustomer(customerId);
+    return await _dbHelper.getInvoicesByCustomerAsInvoiceObjects(customerId);
   }
 
   // Validate customer data

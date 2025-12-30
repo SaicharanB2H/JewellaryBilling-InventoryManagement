@@ -111,14 +111,14 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text('Filter Bills'),
+              title: Text('Filter Bills', style: GoogleFonts.lato(color: Colors.black87)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Payment Status:',
-                    style: GoogleFonts.lato(fontWeight: FontWeight.bold),
+                    style: GoogleFonts.lato(fontWeight: FontWeight.bold, color: Colors.black87),
                   ),
                   SizedBox(height: 8),
                   DropdownButtonFormField<PaymentStatus?>(
@@ -130,12 +130,12 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
                     items: [
                       DropdownMenuItem<PaymentStatus?>(
                         value: null,
-                        child: Text('All Status'),
+                        child: Text('All Status', style: GoogleFonts.lato(color: Colors.black87)),
                       ),
                       ...PaymentStatus.values.map((status) {
                         return DropdownMenuItem<PaymentStatus?>(
                           value: status,
-                          child: Text(_getPaymentStatusText(status)),
+                          child: Text(_getPaymentStatusText(status), style: GoogleFonts.lato(color: Colors.black87)),
                         );
                       }),
                     ],
@@ -148,7 +148,7 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
                   SizedBox(height: 16),
                   Text(
                     'Date Range:',
-                    style: GoogleFonts.lato(fontWeight: FontWeight.bold),
+                    style: GoogleFonts.lato(fontWeight: FontWeight.bold, color: Colors.black87),
                   ),
                   SizedBox(height: 8),
                   InkWell(
@@ -191,7 +191,7 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
                           tempDateRange = null;
                         });
                       },
-                      child: Text('Clear Date Range'),
+                      child: Text('Clear Date Range', style: GoogleFonts.lato(color: Colors.black87)),
                     ),
                 ],
               ),
@@ -280,8 +280,8 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
     return Card(
       child: ListTile(
         leading: Icon(icon, color: Colors.blue),
-        title: Text(title),
-        subtitle: Text(subtitle),
+        title: Text(title, style: GoogleFonts.lato(color: Colors.black87)),
+        subtitle: Text(subtitle, style: GoogleFonts.lato(color: Colors.black54)),
         trailing: Icon(Icons.arrow_forward_ios),
         onTap: onTap,
       ),
@@ -300,7 +300,7 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
           children: [
             CircularProgressIndicator(),
             SizedBox(width: 16),
-            Text('Exporting data...'),
+            Text('Exporting data...', style: GoogleFonts.lato(color: Colors.black87))
           ],
         ),
       ),
@@ -350,24 +350,24 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
             children: [
               Icon(Icons.check_circle, color: Colors.green),
               SizedBox(width: 8),
-              Text('Export Successful'),
+              Text('Export Successful', style: GoogleFonts.lato(color: Colors.black87))
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('File exported successfully!'),
+              Text('File exported successfully!', style: GoogleFonts.lato(color: Colors.black87)),
               SizedBox(height: 8),
-              Text('Format: ${format.toUpperCase()}'),
-              Text('Records: ${_filteredInvoices.length}'),
-              Text('Location: ${filePath.split('/').last}'),
+              Text('Format: ${format.toUpperCase()}', style: GoogleFonts.lato(color: Colors.black87)),
+              Text('Records: ${_filteredInvoices.length}', style: GoogleFonts.lato(color: Colors.black87)),
+              Text('Location: ${filePath.split('/').last}', style: GoogleFonts.lato(color: Colors.black87)),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text('OK'),
+              child: Text('OK', style: GoogleFonts.lato(color: Colors.black87)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -378,7 +378,7 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
                   _showSnackBar('Failed to share file: $e');
                 }
               },
-              child: Text('Share'),
+              child: Text('Share', style: GoogleFonts.lato(color: Colors.black87)),
             ),
           ],
         ),
@@ -390,13 +390,13 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
   }
 
   Future<Customer?> _getCustomer(int customerId) async {
-    return await _dbHelper.getCustomerById(customerId);
+    return await _dbHelper.getCustomerByIdAsCustomer(customerId);
   }
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.grey[800]));
   }
 
   String _getPaymentStatusText(PaymentStatus status) {
@@ -434,21 +434,21 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black87, // Darker text for better visibility
         elevation: 0,
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list),
+            icon: Icon(Icons.filter_list, color: Colors.black87), // Changed to black for better visibility
             onPressed: _showFilterDialog,
             tooltip: 'Filter',
           ),
           IconButton(
-            icon: Icon(Icons.download),
+            icon: Icon(Icons.download, color: Colors.black87), // Changed to black for better visibility
             onPressed: _showExportDialog,
             tooltip: 'Export Data',
           ),
           IconButton(
-            icon: Icon(Icons.refresh),
+            icon: Icon(Icons.refresh, color: Colors.black87), // Changed to black for better visibility
             onPressed: _loadInvoices,
             tooltip: 'Refresh',
           ),
@@ -467,7 +467,7 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Search by invoice number or notes...',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(Icons.search, color: Colors.black87), // Changed to black for better visibility
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
