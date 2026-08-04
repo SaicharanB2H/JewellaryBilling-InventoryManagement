@@ -314,8 +314,8 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 ## 👨‍💻 Author
 
 **Your Name**
-- GitHub: [@yourusername](https://github.com/yourusername)
-- Email: your.email@example.com
+- GitHub: [@saicharanb2h](https://github.com/saicharanb2h)
+- Email: saicharanb2h@gmail.com
 
 ## 🙏 Acknowledgments
 
