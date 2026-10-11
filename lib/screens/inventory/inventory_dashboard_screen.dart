@@ -284,7 +284,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                 'Gold Stock',
                 '${(stats['goldWeightInStock'] ?? 0.0).toStringAsFixed(2)} g',
                 Icons.star,
-                const Color(0xFFFFD700),
+                const Color(0xFFD4AF37),
               ),
             ),
             const SizedBox(width: 12),
@@ -499,7 +499,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
               'Gold',
               goldWeight,
               total,
-              const Color(0xFFFFD700),
+              const Color(0xFFD4AF37),
             ),
             const SizedBox(height: 12),
             _buildMaterialRow(

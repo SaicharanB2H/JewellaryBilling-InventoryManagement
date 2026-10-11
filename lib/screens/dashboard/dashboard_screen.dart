@@ -7,6 +7,7 @@ import '../billing/bills_history_screen.dart';
 import '../customers/add_edit_customer_screen.dart';
 import '../../services/data_export_service.dart';
 import '../../widgets/main_drawer.dart';
+import '../../theme/app_theme.dart';
 import '../../providers/rate_provider.dart';
 import '../../providers/dashboard_provider.dart';
 
@@ -648,19 +649,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       appBar: AppBar(
         title: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
+          constraints: const BoxConstraints(maxWidth: 220),
           child: Text(
             'Dashboard',
-            style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
+            style: GoogleFonts.playfairDisplay(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.black87, // Changed from white to black for better visibility
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.refresh),
             onPressed: () async {
               await Provider.of<DashboardProvider>(
                 context,
@@ -677,7 +679,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             tooltip: 'Refresh Data',
           ),
           IconButton(
-            icon: const Icon(Icons.history, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.history),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -688,7 +690,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             tooltip: 'Bills History',
           ),
           IconButton(
-            icon: const Icon(Icons.download, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.download),
             onPressed: _showQuickExportDialog,
             tooltip: 'Export Data',
           ),
@@ -898,34 +900,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildWelcomeCard() {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+          borderRadius: BorderRadius.circular(16),
+          gradient: AppColors.navyGradient,
+          border: Border.all(
+            color: AppColors.royalGold.withOpacity(0.35),
+            width: 1,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(
-              'Welcome Back!',
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87, // Changed from white to black for better visibility
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.royalGold.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.royalGold.withOpacity(0.5),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.diamond_outlined,
+                          size: 13,
+                          color: AppColors.royalGold,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'JEWELMITRA SUITE',
+                          style: GoogleFonts.lato(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.royalGold,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Welcome Back!',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    DateFormat('EEEE, MMMM d, y').format(DateTime.now()),
+                    style: GoogleFonts.lato(
+                      fontSize: 14,
+                      color: const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              DateFormat('EEEE, MMMM d, y').format(DateTime.now()),
-              style: GoogleFonts.lato(
-                fontSize: 16,
-                color: Colors.black54, // Changed from white to black for better visibility
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.royalGold.withOpacity(0.12),
+                border: Border.all(
+                  color: AppColors.royalGold.withOpacity(0.4),
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.analytics_outlined,
+                size: 28,
+                color: AppColors.royalGold,
               ),
             ),
           ],
@@ -945,14 +1003,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.price_change, color: Color(0xFFFFD700)),
+                const Icon(Icons.price_change, color: AppColors.royalGold),
                 const SizedBox(width: 8),
                 Text(
                   'Current Rates & Wastage',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87, // Darker text for better visibility
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const Spacer(),
@@ -962,7 +1020,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       'Last updated: ${DateFormat('HH:mm').format(DateTime.now())}',
                       style: GoogleFonts.lato(
                         fontSize: 12,
-                        color: Colors.grey[600],
+                        color: AppColors.textMuted,
                       ),
                     );
                   },
@@ -981,24 +1039,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.yellow.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.yellow.shade200),
+                              color: AppColors.goldLight,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.goldBorder),
                             ),
                             child: Column(
                               children: [
                                 const Icon(
-                                  Icons.star,
-                                  color: Color(0xFFFFD700),
-                                  size: 30,
+                                  Icons.stars,
+                                  color: AppColors.royalGold,
+                                  size: 28,
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'Gold (24K)',
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.black87, // Darker text for better visibility
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1013,9 +1071,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: const Color(0xFFFFD700),
+                                        color: AppColors.warmGold,
                                         width: 1.5,
                                       ),
                                     ),
@@ -1028,7 +1086,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: GoogleFonts.lato(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
-                                              color: const Color(0xFF000000),
+                                              color: AppColors.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -1036,7 +1094,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         const Icon(
                                           Icons.edit,
                                           size: 16,
-                                          color: Color(0xFFFFD700),
+                                          color: AppColors.warmGold,
                                         ),
                                       ],
                                     ),
@@ -1559,8 +1617,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color color,
   ) {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1568,15 +1629,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Row(
               children: [
-                Icon(icon, color: color, size: 24),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
                     style: GoogleFonts.lato(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black87, // Darker text for better visibility
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -1588,13 +1656,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: GoogleFonts.lato(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               '$count invoices',
-              style: GoogleFonts.lato(fontSize: 12, color: Colors.black54), // Darker text for better visibility
+              style: GoogleFonts.lato(fontSize: 12, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -1609,8 +1677,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color color,
   ) {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border, width: 1),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1618,15 +1689,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Row(
               children: [
-                Icon(icon, color: color, size: 24),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
                     style: GoogleFonts.lato(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black87, // Darker text for better visibility
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -1638,7 +1716,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: GoogleFonts.lato(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: AppColors.textPrimary,
               ),
             ),
           ],
@@ -1654,24 +1732,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     VoidCallback onTap,
   ) {
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border, width: 1),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 32),
-              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(height: 10),
               Text(
                 title,
                 style: GoogleFonts.lato(
                   fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black87, // Darker text for better visibility
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),

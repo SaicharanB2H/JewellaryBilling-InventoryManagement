@@ -208,7 +208,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Widget _buildItemCard(InventoryItem item) {
     final materialColor = item.material == ItemMaterial.gold
-        ? const Color(0xFFFFD700)
+        ? const Color(0xFFD4AF37)
         : const Color(0xFFC0C0C0);
 
     return Card(

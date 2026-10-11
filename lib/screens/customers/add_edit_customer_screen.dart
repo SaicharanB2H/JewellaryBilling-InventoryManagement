@@ -113,8 +113,7 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
           _isEditing ? 'Edit Customer' : 'Add Customer',
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.white,
+        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -206,13 +205,6 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
                 height: 50,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveCustomer,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
                   child: _isLoading
                       ? const SizedBox(
                           width: 20,

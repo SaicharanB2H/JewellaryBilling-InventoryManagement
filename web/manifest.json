@@ -1,6 +1,6 @@
 {
-    "name": "price_calculator",
-    "short_name": "price_calculator",
+    "name": "JewelMitra",
+    "short_name": "JewelMitra",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

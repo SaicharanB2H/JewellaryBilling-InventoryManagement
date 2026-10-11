@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../models/invoice.dart';
 import '../models/customer.dart';
 import '../models/shop_settings.dart';
+import '../models/pawn_models.dart';
 
 class PdfService {
   // Generate PDF from invoice
@@ -553,6 +554,585 @@ class PdfService {
         return 'PARTIAL';
       case PaymentStatus.cancelled:
         return 'CANCELLED';
+    }
+  }
+
+  // Generate PDF for pawn ticket
+  Future<pw.Document> generatePawnTicketBill(
+    PawnTicket ticket,
+    PawnCustomer customer,
+  ) async {
+    final pdf = pw.Document();
+
+    // Add image to the document if available
+    if (ticket.pawnItemPhotoPath != null && ticket.pawnItemPhotoPath!.isNotEmpty) {
+      try {
+        final image = pw.MemoryImage(File(ticket.pawnItemPhotoPath!).readAsBytesSync());
+        // We'll add the image to the document in the build method
+      } catch (e) {
+        // Handle image loading error
+        print('Error loading pawn item photo: $e');
+      }
+    }
+
+    // Shop settings (you might want to load these from your settings)
+    final shopSettings = ShopSettings(
+      shopName: 'Sri Bhargav Rama Jewellers',
+      address: '123 Main Street, City, State 12345',
+      phone: '9014296309',
+      email: 'info@sribhargavaramajewellers.com',
+      goldRate: 5500.0,
+      silverRate: 75.0,
+      defaultTaxPercent: 0.0, // No tax for pawn transactions
+      ratesUpdatedAt: DateTime.now(),
+      cgstPercent: 0.0,
+      sgstPercent: 0.0,
+    );
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.all(32),
+        build: (pw.Context context) {
+          return [
+            _buildPawnTicketHeader(shopSettings),
+            pw.SizedBox(height: 20),
+            _buildPawnTicketInfo(ticket),
+            pw.SizedBox(height: 20),
+            _buildCustomerInfoForPawn(customer),
+            pw.SizedBox(height: 20),
+            _buildPawnItemDetails(ticket),
+            pw.SizedBox(height: 20),
+            _buildPawnLoanDetails(ticket),
+            pw.SizedBox(height: 20),
+            _buildPawnTermsAndConditions(),
+            pw.SizedBox(height: 30),
+            _buildPawnFooter(ticket),
+          ];
+        },
+      ),
+    );
+
+    return pdf;
+  }
+
+  // Build pawn ticket header
+  pw.Widget _buildPawnTicketHeader(ShopSettings shopSettings) {
+    return pw.Container(
+      padding: pw.EdgeInsets.only(bottom: 20),
+      decoration: pw.BoxDecoration(
+        border: pw.Border(
+          bottom: pw.BorderSide(color: PdfColors.grey400, width: 1),
+        ),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                shopSettings.shopName,
+                style: pw.TextStyle(
+                  fontSize: 24,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.indigo800,
+                ),
+              ),
+              pw.SizedBox(height: 5),
+              pw.Text(
+                shopSettings.address,
+                style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
+              ),
+              pw.Text(
+                'Phone: ${shopSettings.phone}',
+                style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
+              ),
+              if (shopSettings.email != null)
+                pw.Text(
+                  'Email: ${shopSettings.email}',
+                  style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700),
+                ),
+            ],
+          ),
+          pw.Container(
+            padding: pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.amber100,
+              borderRadius: pw.BorderRadius.circular(8),
+            ),
+            child: pw.Text(
+              'PAWN TICKET',
+              style: pw.TextStyle(
+                fontSize: 20,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.amber800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build pawn ticket information section
+  pw.Widget _buildPawnTicketInfo(PawnTicket ticket) {
+    return pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      children: [
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              'Ticket Number: ${ticket.pawnTicketNumber}',
+              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 5),
+            pw.Text(
+              'Date: ${DateFormat('dd/MM/yyyy').format(ticket.pawnDate)}',
+              style: pw.TextStyle(fontSize: 12),
+            ),
+            pw.SizedBox(height: 5),
+            pw.Text(
+              'Due Date: ${DateFormat('dd/MM/yyyy').format(ticket.dueDate)}',
+              style: pw.TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            pw.Container(
+              padding: pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: pw.BoxDecoration(
+                color: _getPawnStatusColor(ticket.status),
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Text(
+                ticket.status.toString().split('.').last.toUpperCase(),
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Build customer information for pawn ticket
+  pw.Widget _buildCustomerInfoForPawn(PawnCustomer customer) {
+    return pw.Container(
+      padding: pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey100,
+        borderRadius: pw.BorderRadius.circular(8),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Customer Details:',
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo800,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            'Name: ${customer.fullName}',
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(
+            'Mobile: ${customer.mobileNumber}',
+            style: pw.TextStyle(fontSize: 10),
+          ),
+          if (customer.address.isNotEmpty)
+            pw.Text(
+              'Address: ${customer.address}',
+              style: pw.TextStyle(fontSize: 10),
+            ),
+          if (customer.governmentIdType != null && customer.governmentIdNumber != null)
+            pw.Text(
+              'ID: ${customer.governmentIdType} - ${customer.governmentIdNumber}',
+              style: pw.TextStyle(fontSize: 10),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Build pawn item details
+  pw.Widget _buildPawnItemDetails(PawnTicket ticket) {
+    return pw.Container(
+      padding: pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey50,
+        borderRadius: pw.BorderRadius.circular(8),
+        border: pw.Border.all(color: PdfColors.grey300),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Item Details:',
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo800,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Item Name:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                ticket.itemName,
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Item Type:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                ticket.itemType.toString().split('.').last.toUpperCase(),
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Gross Weight:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${ticket.grossWeight.toStringAsFixed(3)} g',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Stone Weight:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${ticket.stoneWeight.toStringAsFixed(3)} g',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Net Weight:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${ticket.netWeight.toStringAsFixed(3)} g',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Purity:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                ticket.purity.toString(),
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Quantity:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                ticket.quantity.toString(),
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build pawn loan details
+  pw.Widget _buildPawnLoanDetails(PawnTicket ticket) {
+    return pw.Container(
+      padding: pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey50,
+        borderRadius: pw.BorderRadius.circular(8),
+        border: pw.Border.all(color: PdfColors.grey300),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Loan Details:',
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo800,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Loan Amount:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '₹${NumberFormat('#,##,###.00').format(ticket.loanAmountGiven)}',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Interest Type:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                ticket.interestType.toString().split('.').last.toUpperCase(),
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Interest Rate:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${ticket.interestPercentage.toStringAsFixed(2)}%',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Loan Duration:',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${ticket.loanDuration} days',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 4),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Gold Rate (On Pawn Date):',
+                style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '₹${ticket.goldRateOnPawnDate.toStringAsFixed(2)}/g',
+                style: pw.TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build pawn terms and conditions
+  pw.Widget _buildPawnTermsAndConditions() {
+    return pw.Container(
+      padding: pw.EdgeInsets.all(12),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey50,
+        borderRadius: pw.BorderRadius.circular(8),
+        border: pw.Border.all(color: PdfColors.grey300),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Terms & Conditions:',
+            style: pw.TextStyle(
+              fontSize: 12,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo800,
+            ),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            '1. The pledged item will be returned only upon full payment of loan amount and interest.',
+            style: pw.TextStyle(fontSize: 10),
+          ),
+          pw.Text(
+            '2. Interest will be calculated as per the agreed rate until the loan is cleared.',
+            style: pw.TextStyle(fontSize: 10),
+          ),
+          pw.Text(
+            '3. The item will be auctioned if the loan is not cleared within the due date.',
+            style: pw.TextStyle(fontSize: 10),
+          ),
+          pw.Text(
+            '4. The customer is responsible for any damage or loss after the due date.',
+            style: pw.TextStyle(fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build pawn ticket footer
+  pw.Widget _buildPawnFooter(PawnTicket ticket) {
+    return pw.Container(
+      padding: pw.EdgeInsets.only(top: 20),
+      decoration: pw.BoxDecoration(
+        border: pw.Border(
+          top: pw.BorderSide(color: PdfColors.grey400, width: 1),
+        ),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            'Thank you for your business!',
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo800,
+            ),
+          ),
+          pw.SizedBox(height: 10),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Generated on: ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
+                style: pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+              ),
+              pw.Column(
+                children: [
+                  pw.Text(
+                    'Customer Signature',
+                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Container(
+                    height: 40,
+                    width: 150,
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.grey400),
+                    ),
+                  ),
+                ],
+              ),
+              pw.Column(
+                children: [
+                  pw.Text(
+                    'Authorized Signature',
+                    style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+                  ),
+                  pw.Container(
+                    height: 40,
+                    width: 150,
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.grey400),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Get pawn status color
+  PdfColor _getPawnStatusColor(PawnStatus status) {
+    switch (status) {
+      case PawnStatus.active:
+        return PdfColors.blue600;
+      case PawnStatus.overdue:
+        return PdfColors.red600;
+      case PawnStatus.closed:
+        return PdfColors.green600;
+      case PawnStatus.auctionEligible:
+        return PdfColors.orange600;
+    }
+  }
+
+  // Save and share pawn ticket PDF
+  Future<String> saveAndSharePawnTicketPdf({
+    required PawnTicket ticket,
+    required PawnCustomer customer,
+  }) async {
+    try {
+      // Generate PDF
+      final document = await generatePawnTicketBill(ticket, customer);
+      final pdfData = await document.save();
+
+      // Get documents directory
+      final directory = await getApplicationDocumentsDirectory();
+      final fileName = 'Pawn_Ticket_${ticket.pawnTicketNumber}.pdf';
+      final filePath = '${directory.path}/$fileName';
+
+      // Save file
+      final file = File(filePath);
+      await file.writeAsBytes(pdfData);
+
+      // Share PDF
+      await Printing.sharePdf(
+        bytes: pdfData,
+        filename: fileName,
+      );
+
+      return filePath;
+    } catch (e) {
+      throw Exception('Failed to save and share pawn ticket PDF: $e');
     }
   }
 }

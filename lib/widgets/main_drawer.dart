@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_theme.dart';
 import '../screens/billing/bills_history_screen.dart';
 import '../screens/billing/new_bill_screen.dart';
 import '../screens/customers/customers_screen.dart';
@@ -8,6 +9,7 @@ import '../screens/inventory/add_item_screen.dart';
 import '../screens/inventory/scan_screen.dart';
 import '../screens/inventory/all_items_screen.dart';
 import '../screens/inventory/inventory_reports_screen.dart';
+import '../screens/pawn/pawn_dashboard_screen.dart';
 import '../update_shop_name_screen.dart'; // Add this import
 
 class MainDrawer extends StatelessWidget {
@@ -20,31 +22,34 @@ class MainDrawer extends StatelessWidget {
         children: [
           // Header
           UserAccountsDrawerHeader(
+            margin: EdgeInsets.zero,
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-              ),
+              gradient: AppColors.navyGradient,
             ),
             accountName: Text(
-              'BhargavCharan admin',
+              'admin',
               style: GoogleFonts.lato(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: Colors.black87, // Darker text for better visibility
+                color: Colors.white,
               ),
             ),
             accountEmail: Text(
-              'saicharanb2h@gmail.com',
+              'support@kgsw.store',
               style: GoogleFonts.lato(
                 fontSize: 14,
-                color: Colors.black54, // Darker text for better visibility
+                color: const Color(0xFF94A3B8),
               ),
             ),
-            currentAccountPicture: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: Icon(
+            currentAccountPicture: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF1E293B),
+                border: Border.all(color: AppColors.royalGold, width: 2),
+              ),
+              child: const Icon(
                 Icons.store,
-                color: Colors.amber[800],
+                color: AppColors.royalGold,
                 size: 32,
               ),
             ),
@@ -53,6 +58,7 @@ class MainDrawer extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,
+              physics: const ClampingScrollPhysics(),
               children: [
                 _buildDrawerItem(
                   icon: Icons.home,
@@ -96,6 +102,32 @@ class MainDrawer extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => const CustomersScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                // Pawn Section
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    'PAWN',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+                _buildDrawerItem(
+                  icon: Icons.account_balance,
+                  title: 'Pawn Dashboard',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const PawnDashboardScreen(),
                       ),
                     );
                   },
@@ -216,26 +248,30 @@ class MainDrawer extends StatelessWidget {
                     }
                   },
                 ),
-                const Spacer(),
-                _buildDrawerItem(
-                  icon: Icons.help_outline,
-                  title: 'Help & Support',
-                  onTap: () {
-                    Navigator.pop(context);
-                    // Show help dialog
-                  },
-                ),
-                _buildDrawerItem(
-                  icon: Icons.info_outline,
-                  title: 'About',
-                  onTap: () {
-                    Navigator.pop(context);
-                    _showAboutDialog(context);
-                  },
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
               ],
             ),
+          ),
+          const Divider(height: 1),
+          _buildDrawerItem(
+            icon: Icons.help_outline,
+            title: 'Help & Support',
+            onTap: () {
+              Navigator.pop(context);
+              _showHelpDialog(context);
+            },
+          ),
+          _buildDrawerItem(
+            icon: Icons.info_outline,
+            title: 'About',
+            onTap: () {
+              Navigator.pop(context);
+              _showAboutDialog(context);
+            },
+          ),
+          SafeArea(
+            top: false,
+            child: const SizedBox(height: 4),
           ),
         ],
       ),
@@ -255,30 +291,74 @@ class MainDrawer extends StatelessWidget {
     );
   }
 
+  void _showHelpDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.help_outline, color: AppColors.royalGold),
+            const SizedBox(width: 8),
+            Text(
+              'Help & Support',
+              style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'For technical support or inquiries:',
+              style: GoogleFonts.lato(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.email, size: 16, color: Colors.black54),
+                const SizedBox(width: 8),
+                Text(
+                  'support@kgsw.store',
+                  style: GoogleFonts.lato(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showAboutDialog(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'Jewelry Shop Billing',
+      applicationName: 'JewelMitra',
       applicationVersion: '1.0.0',
       applicationIcon: Container(
         width: 60,
         height: 60,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-          ),
+        decoration: BoxDecoration(
+          gradient: AppColors.navyGradient,
           shape: BoxShape.circle,
+          border: Border.all(color: AppColors.royalGold, width: 2),
         ),
         child: const Icon(
-          Icons.store,
-          color: Colors.white,
+          Icons.diamond_outlined,
+          color: AppColors.royalGold,
           size: 30,
         ),
       ),
       children: [
         const SizedBox(height: 16),
         Text(
-          'A comprehensive billing and inventory management solution for jewelry shops.',
+          'JewelMitra - A comprehensive billing and inventory management solution for jewelry shops.',
           style: GoogleFonts.lato(fontSize: 14),
         ),
         const SizedBox(height: 8),

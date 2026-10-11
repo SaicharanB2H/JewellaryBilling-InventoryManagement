@@ -10,6 +10,7 @@ import '../../providers/rate_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../services/invoice_service.dart';
+import '../../theme/app_theme.dart';
 
 class NewBillScreen extends StatefulWidget {
   const NewBillScreen({super.key});
@@ -389,12 +390,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
               'New Bill',
               style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
             ),
-            backgroundColor: const Color(0xFFFFD700),
-            foregroundColor: Colors.black87, // Darker text for better visibility
             elevation: 0,
             actions: [
               IconButton(
-                icon: Icon(Icons.save, color: Colors.black87), // Changed to black for better visibility
+                icon: const Icon(Icons.save),
                 onPressed: _generateBill,
                 tooltip: 'Generate Bill',
               ),
@@ -833,11 +832,13 @@ class _NewBillScreenState extends State<NewBillScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+          borderRadius: BorderRadius.circular(16),
+          gradient: AppColors.navyGradient,
+          border: Border.all(
+            color: AppColors.royalGold.withOpacity(0.35),
+            width: 1.5,
           ),
         ),
         child: Column(
@@ -847,7 +848,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
               style: GoogleFonts.playfairDisplay(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87, // Changed from white to black for better visibility
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 16),
@@ -857,15 +858,15 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 Text(
                   'Subtotal:',
                   style: GoogleFonts.lato(
-                    fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    fontSize: 15,
+                    color: const Color(0xFF94A3B8),
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_subtotal)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -878,15 +879,15 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 Text(
                   'CGST (${_cgstPercent.toStringAsFixed(1)}%):',
                   style: GoogleFonts.lato(
-                    fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    fontSize: 15,
+                    color: const Color(0xFF94A3B8),
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_cgstAmount)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -899,35 +900,37 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 Text(
                   'SGST (${_sgstPercent.toStringAsFixed(1)}%):',
                   style: GoogleFonts.lato(
-                    fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    fontSize: 15,
+                    color: const Color(0xFF94A3B8),
                   ),
                 ),
                 Text(
                   '₹${NumberFormat('#,##,###.00').format(_sgstAmount)}',
                   style: GoogleFonts.lato(
                     fontSize: 16,
-                    color: Colors.black87, // Changed from white to black for better visibility
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
-            const Divider(color: Colors.black26, height: 32), // Changed from white to black26 for better visibility
+            const Divider(color: Color(0xFF334155), height: 32),
             Text(
               'Total Amount',
               style: GoogleFonts.lato(
-                fontSize: 16,
-                color: Colors.black87, // Changed from white to black for better visibility
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.royalGold,
+                letterSpacing: 0.5,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               '₹${NumberFormat('#,##,###.00').format(_totalAmount)}',
               style: GoogleFonts.playfairDisplay(
-                fontSize: 28,
+                fontSize: 30,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87, // Changed from white to black for better visibility
+                color: AppColors.royalGold,
               ),
             ),
           ],

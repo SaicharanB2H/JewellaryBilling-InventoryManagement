@@ -7,7 +7,15 @@ import 'providers/invoice_provider.dart';
 import 'providers/rate_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/inventory_provider.dart';
+import 'providers/pawn_customer_provider.dart';
+import 'providers/pawn_ticket_provider.dart';
+import 'providers/pawn_repayment_provider.dart';
+import 'providers/pawn_renewal_provider.dart';
+import 'providers/pawn_closure_provider.dart';
+import 'providers/pawn_early_closure_provider.dart';
+import 'theme/app_theme.dart';
 import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/pawn/pawn_dashboard_screen.dart';
 
 void main() {
   runApp(const JewelryShopApp());
@@ -26,44 +34,17 @@ class JewelryShopApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => RateProvider()),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => InventoryProvider()),
+        ChangeNotifierProvider(create: (_) => PawnCustomerProvider()),
+        ChangeNotifierProvider(create: (_) => PawnTicketProvider()),
+        ChangeNotifierProvider(create: (_) => PawnRepaymentProvider()),
+        ChangeNotifierProvider(create: (_) => PawnRenewalProvider()),
+        ChangeNotifierProvider(create: (_) => PawnClosureProvider()),
+        ChangeNotifierProvider(create: (_) => PawnEarlyClosureProvider()),
       ],
       child: MaterialApp(
-        title: 'Jewelry Shop Billing',
+        title: 'JewelMitra',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primarySwatch: Colors.amber,
-          primaryColor: const Color(0xFFFFD700),
-          scaffoldBackgroundColor: Colors.grey[100], // Lighter background for better contrast
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFFFFD700),
-            foregroundColor: Colors.black87, // Darker text for better visibility
-            elevation: 2,
-          ),
-          cardTheme: CardThemeData(
-            elevation: 4,
-            color: Colors.white, // White cards for better contrast
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          elevatedButtonTheme: ElevatedButtonThemeData(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFFD700),
-              foregroundColor: Colors.black87, // Darker text on buttons
-              elevation: 6,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          textTheme: GoogleFonts.latoTextTheme(
-            const TextTheme(
-              bodyMedium: TextStyle(color: Colors.black87),
-              bodySmall: TextStyle(color: Colors.black54),
-              titleMedium: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
+        theme: AppTheme.lightTheme,
         home: const DashboardScreen(),
       ),
     );

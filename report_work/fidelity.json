@@ -1,0 +1,13 @@
+{
+  "changed_parts": [
+    "word/document.xml",
+    "word/_rels/document.xml.rels",
+    "word/settings.xml"
+  ],
+  "added_parts": [
+    "word/media/image3.png",
+    "word/media/image4.png"
+  ],
+  "reference_hash": "c69ad14f611dda65ae0e4333c5eb26cffdce971c23be2f4a13bf256150a0b7e2",
+  "abstract_words": 311
+}

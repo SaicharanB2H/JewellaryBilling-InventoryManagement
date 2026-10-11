@@ -37,10 +37,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify drawer items
-      expect(find.text('Jewelry Shop Admin'), findsOneWidget);
-      expect(find.text('Customers'), findsOneWidget);
-      expect(find.text('New Bill'), findsOneWidget);
-      expect(find.text('Bills History'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('admin')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Customers')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('New Bill')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Drawer), matching: find.text('Bills History')), findsOneWidget);
     });
   });
 }

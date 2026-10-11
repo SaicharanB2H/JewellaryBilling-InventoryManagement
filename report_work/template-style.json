@@ -1,0 +1,168 @@
+{
+  "input": "C:\\Users\\saich\\Downloads\\Summer Internship Report Template (3).docx",
+  "fonts_by_char_count": {},
+  "direct_run_formatting_runs": 150,
+  "direct_paragraph_formatting_paragraphs": 78,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 8,
+      "text": "<Name> (<  Regn.No>)<Times New Roman><14><center><Bold>",
+      "style": "Normal"
+    },
+    {
+      "para_index": 17,
+      "text": "B. Tech.  Computer Science and Engineering ",
+      "style": "Normal"
+    },
+    {
+      "para_index": 20,
+      "text": "School of Computer Science and Engineering",
+      "style": "Normal"
+    },
+    {
+      "para_index": 24,
+      "text": "October - 2026",
+      "style": "Normal"
+    },
+    {
+      "para_index": 27,
+      "text": "School of Computer Science and Engineering",
+      "style": "Normal"
+    },
+    {
+      "para_index": 29,
+      "text": "DECLARATION",
+      "style": "Normal"
+    },
+    {
+      "para_index": 38,
+      "text": "<Name> (<  Regn.No>)<Times New Roman><12><Left><Bold>",
+      "style": "Normal"
+    },
+    {
+      "para_index": 43,
+      "text": "School of Computer Science and Engineering",
+      "style": "Normal"
+    },
+    {
+      "para_index": 46,
+      "text": "CERTIFICATE",
+      "style": "Normal"
+    },
+    {
+      "para_index": 66,
+      "text": "Examiner\tI\t\t\t\t\t\tExaminer\tII",
+      "style": "Normal"
+    },
+    {
+      "para_index": 69,
+      "text": "ACKNOWLEDGEMENT",
+      "style": "Normal"
+    },
+    {
+      "para_index": 85,
+      "text": "CONTENTS",
+      "style": "Normal"
+    },
+    {
+      "para_index": 89,
+      "text": "LIST OF TABLES",
+      "style": "Normal"
+    },
+    {
+      "para_index": 96,
+      "text": "LIST OF FIGURES",
+      "style": "Normal"
+    },
+    {
+      "para_index": 103,
+      "text": "LIST OF ABBREVIATIONS",
+      "style": "Normal"
+    },
+    {
+      "para_index": 109,
+      "text": "ABSTRACT",
+      "style": "Normal"
+    },
+    {
+      "para_index": 118,
+      "text": "1 INTRODUCTION",
+      "style": "Normal"
+    },
+    {
+      "para_index": 121,
+      "text": "2 CHAPTER NAME",
+      "style": "Normal"
+    },
+    {
+      "para_index": 124,
+      "text": "3 CHAPTER NAME",
+      "style": "Normal"
+    },
+    {
+      "para_index": 131,
+      "text": "4 CONCLUSION",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_run_formatting": [
+      {
+        "para_index": 4,
+        "run_text": " A REPORT ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "run_text": "submitted by",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "run_text": "<Name> ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "run_text": "(",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "run_text": "<  Regn.No>",
+        "style": "Normal"
+      }
+    ],
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 8,
+        "text": "<Name> (<  Regn.No>)<Times New Roman><14><center><Bold>",
+        "style": "Normal"
+      },
+      {
+        "para_index": 21,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 25,
+        "text": "\t",
+        "style": "Normal"
+      },
+      {
+        "para_index": 31,
+        "text": "I hereby declare that the project entitled \u201cTitle of the industry internship\u201d submitted by me to the School of Computer ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 36,
+        "text": "",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

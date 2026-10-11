@@ -23,7 +23,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'jewelry_shop.db');
     return await openDatabase(
       path,
-      version: 5, // Updated version to 5 for stone weight field
+      version: 6, // Updated version to 6 for pawn broker feature
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -345,6 +345,125 @@ class DatabaseHelper {
         print('Error adding stone_weight column: $e');
       }
     }
+
+    if (oldVersion < 6) {
+      // Add pawn broker tables
+      await _createPawnTables(db);
+    }
+  }
+
+  Future<void> _createPawnTables(Database db) async {
+    // Pawn customers table
+    await db.execute('''
+      CREATE TABLE pawn_customers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fullName TEXT NOT NULL,
+        mobileNumber TEXT NOT NULL,
+        address TEXT NOT NULL,
+        governmentIdType TEXT,
+        governmentIdNumber TEXT,
+        customerPhotoPath TEXT,
+        notes TEXT,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL
+      )
+    ''');
+
+    // Pawn tickets table
+    await db.execute('''
+      CREATE TABLE pawn_tickets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pawnTicketNumber TEXT UNIQUE NOT NULL,
+        customerId INTEGER NOT NULL,
+        pawnDate INTEGER NOT NULL,
+        itemType TEXT NOT NULL,
+        itemName TEXT NOT NULL,
+        grossWeight REAL NOT NULL,
+        stoneWeight REAL NOT NULL,
+        netWeight REAL NOT NULL,
+        purity REAL NOT NULL,
+        quantity INTEGER NOT NULL,
+        goldRateOnPawnDate REAL NOT NULL,
+        loanAmountGiven REAL NOT NULL,
+        interestType TEXT NOT NULL,
+        interestPercentage REAL NOT NULL,
+        loanDuration INTEGER NOT NULL,
+        dueDate INTEGER NOT NULL,
+        pawnItemPhotoPath TEXT,
+        customerSignaturePath TEXT,
+        notes TEXT,
+        status TEXT NOT NULL,
+        totalPrincipalOutstanding REAL NOT NULL,
+        totalInterestOutstanding REAL NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        FOREIGN KEY (customerId) REFERENCES pawn_customers (id)
+      )
+    ''');
+
+    // Pawn repayments table
+    await db.execute('''
+      CREATE TABLE pawn_repayments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pawnTicketId INTEGER NOT NULL,
+        principalAmount REAL NOT NULL,
+        interestAmount REAL NOT NULL,
+        totalAmount REAL NOT NULL,
+        paymentMode TEXT NOT NULL,
+        notes TEXT,
+        repaymentDate INTEGER NOT NULL,
+        receiptNumber TEXT,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        FOREIGN KEY (pawnTicketId) REFERENCES pawn_tickets (id)
+      )
+    ''');
+
+    // Pawn renewals table
+    await db.execute('''
+      CREATE TABLE pawn_renewals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pawnTicketId INTEGER NOT NULL,
+        interestPaid REAL NOT NULL,
+        newLoanDuration INTEGER NOT NULL,
+        newDueDate INTEGER NOT NULL,
+        newInterestPercentage REAL NOT NULL,
+        notes TEXT,
+        renewalDate INTEGER NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        FOREIGN KEY (pawnTicketId) REFERENCES pawn_tickets (id)
+      )
+    ''');
+
+    // Pawn closures table
+    await db.execute('''
+      CREATE TABLE pawn_closures (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pawnTicketId INTEGER NOT NULL,
+        finalInterestAmount REAL NOT NULL,
+        finalPrincipalAmount REAL NOT NULL,
+        totalAmountPaid REAL NOT NULL,
+        customerSignaturePath TEXT,
+        notes TEXT,
+        closureDate INTEGER NOT NULL,
+        createdAt INTEGER NOT NULL,
+        updatedAt INTEGER NOT NULL,
+        FOREIGN KEY (pawnTicketId) REFERENCES pawn_tickets (id)
+      )
+    ''');
+
+    // Create indexes for pawn tables
+    await db.execute('CREATE INDEX idx_pawn_customers_mobile ON pawn_customers (mobileNumber)');
+    await db.execute('CREATE INDEX idx_pawn_customers_name ON pawn_customers (fullName)');
+    await db.execute('CREATE INDEX idx_pawn_tickets_customer_id ON pawn_tickets (customerId)');
+    await db.execute('CREATE INDEX idx_pawn_tickets_ticket_number ON pawn_tickets (pawnTicketNumber)');
+    await db.execute('CREATE INDEX idx_pawn_tickets_due_date ON pawn_tickets (dueDate)');
+    await db.execute('CREATE INDEX idx_pawn_tickets_status ON pawn_tickets (status)');
+    await db.execute('CREATE INDEX idx_pawn_repayments_ticket_id ON pawn_repayments (pawnTicketId)');
+    await db.execute('CREATE INDEX idx_pawn_repayments_date ON pawn_repayments (repaymentDate)');
+    await db.execute('CREATE INDEX idx_pawn_renewals_ticket_id ON pawn_renewals (pawnTicketId)');
+    await db.execute('CREATE INDEX idx_pawn_closures_ticket_id ON pawn_closures (pawnTicketId)');
   }
 
   // Inventory item operations
@@ -1122,4 +1241,444 @@ class DatabaseHelper {
       whereArgs: [id],
     );
   }
+
+  // Pawn Customer Operations
+  Future<int> insertPawnCustomer(PawnCustomer customer) async {
+    final db = await database;
+    return await db.insert('pawn_customers', customer.toMap());
+  }
+
+  Future<List<Map<String, dynamic>>> getAllPawnCustomers() async {
+    final db = await database;
+    return await db.query('pawn_customers', orderBy: 'fullName');
+  }
+
+  Future<Map<String, dynamic>?> getPawnCustomerById(int id) async {
+    final db = await database;
+    final maps = await db.query(
+      'pawn_customers',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> getPawnCustomerByMobile(String mobile) async {
+    final db = await database;
+    final maps = await db.query(
+      'pawn_customers',
+      where: 'mobileNumber = ?',
+      whereArgs: [mobile],
+    );
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> searchPawnCustomers(String query) async {
+    final db = await database;
+    return await db.query(
+      'pawn_customers',
+      where: 'fullName LIKE ? OR mobileNumber LIKE ?',
+      whereArgs: ['%$query%', '%$query%'],
+      orderBy: 'fullName',
+    );
+  }
+
+  Future<int> updatePawnCustomer(PawnCustomer customer) async {
+    final db = await database;
+    return await db.update(
+      'pawn_customers',
+      customer.toMap(),
+      where: 'id = ?',
+      whereArgs: [customer.id],
+    );
+  }
+
+  Future<int> deletePawnCustomer(int id) async {
+    final db = await database;
+    return await db.delete(
+      'pawn_customers',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Pawn Ticket Operations
+  Future<int> insertPawnTicket(PawnTicket ticket) async {
+    final db = await database;
+    return await db.insert('pawn_tickets', ticket.toMap());
+  }
+
+  Future<List<Map<String, dynamic>>> getAllPawnTickets() async {
+    final db = await database;
+    return await db.query('pawn_tickets', orderBy: 'pawnDate DESC');
+  }
+
+  Future<List<Map<String, dynamic>>> getPawnTicketsByStatus(PawnStatus status) async {
+    final db = await database;
+    return await db.query(
+      'pawn_tickets',
+      where: 'status = ?',
+      whereArgs: [status.toString()],
+      orderBy: 'pawnDate DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getPawnTicketsByCustomerId(int customerId) async {
+    final db = await database;
+    return await db.query(
+      'pawn_tickets',
+      where: 'customerId = ?',
+      whereArgs: [customerId],
+      orderBy: 'pawnDate DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getOverduePawnTickets() async {
+    final db = await database;
+    return await db.query(
+      'pawn_tickets',
+      where: 'status = ? OR (status = ? AND dueDate < ?)',
+      whereArgs: ['overdue', 'active', DateTime.now().millisecondsSinceEpoch],
+      orderBy: 'dueDate ASC',
+    );
+  }
+
+  Future<Map<String, dynamic>?> getPawnTicketById(int id) async {
+    final db = await database;
+    final maps = await db.query(
+      'pawn_tickets',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> getPawnTicketByNumber(String ticketNumber) async {
+    final db = await database;
+    final maps = await db.query(
+      'pawn_tickets',
+      where: 'pawnTicketNumber = ?',
+      whereArgs: [ticketNumber],
+    );
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  Future<int> updatePawnTicket(PawnTicket ticket) async {
+    final db = await database;
+    return await db.update(
+      'pawn_tickets',
+      ticket.toMap(),
+      where: 'id = ?',
+      whereArgs: [ticket.id],
+    );
+  }
+
+  Future<int> updatePawnTicketStatus(int id, PawnStatus status) async {
+    final db = await database;
+    return await db.update(
+      'pawn_tickets',
+      {'status': status.toString(), 'updatedAt': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> deletePawnTicket(int id) async {
+    final db = await database;
+    return await db.delete(
+      'pawn_tickets',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Pawn Repayment Operations
+  Future<int> insertPawnRepayment(PawnRepayment repayment) async {
+    final db = await database;
+    return await db.insert('pawn_repayments', repayment.toMap());
+  }
+
+  Future<List<Map<String, dynamic>>> getPawnRepaymentsByTicketId(int ticketId) async {
+    final db = await database;
+    return await db.query(
+      'pawn_repayments',
+      where: 'pawnTicketId = ?',
+      whereArgs: [ticketId],
+      orderBy: 'repaymentDate DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getAllPawnRepayments() async {
+    final db = await database;
+    return await db.query('pawn_repayments', orderBy: 'repaymentDate DESC');
+  }
+
+  Future<double> getTotalRepaymentAmountByTicketId(int ticketId) async {
+    final db = await database;
+    final result = await db.rawQuery(
+      'SELECT SUM(totalAmount) as total FROM pawn_repayments WHERE pawnTicketId = ?',
+      [ticketId],
+    );
+    return (result.first['total'] as double?) ?? 0.0;
+  }
+
+  Future<double> getTotalInterestRepaymentByTicketId(int ticketId) async {
+    final db = await database;
+    final result = await db.rawQuery(
+      'SELECT SUM(interestAmount) as total FROM pawn_repayments WHERE pawnTicketId = ?',
+      [ticketId],
+    );
+    return (result.first['total'] as double?) ?? 0.0;
+  }
+
+  Future<double> getTotalPrincipalRepaymentByTicketId(int ticketId) async {
+    final db = await database;
+    final result = await db.rawQuery(
+      'SELECT SUM(principalAmount) as total FROM pawn_repayments WHERE pawnTicketId = ?',
+      [ticketId],
+    );
+    return (result.first['total'] as double?) ?? 0.0;
+  }
+
+  // Pawn Renewal Operations
+  Future<int> insertPawnRenewal(PawnRenewal renewal) async {
+    final db = await database;
+    return await db.insert('pawn_renewals', renewal.toMap());
+  }
+
+  Future<List<Map<String, dynamic>>> getPawnRenewalsByTicketId(int ticketId) async {
+    final db = await database;
+    return await db.query(
+      'pawn_renewals',
+      where: 'pawnTicketId = ?',
+      whereArgs: [ticketId],
+      orderBy: 'renewalDate DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getAllPawnRenewals() async {
+    final db = await database;
+    return await db.query('pawn_renewals', orderBy: 'renewalDate DESC');
+  }
+
+  // Pawn Closure Operations
+  Future<int> insertPawnClosure(PawnClosure closure) async {
+    final db = await database;
+    return await db.insert('pawn_closures', closure.toMap());
+  }
+
+  Future<Map<String, dynamic>?> getPawnClosureByTicketId(int ticketId) async {
+    final db = await database;
+    final maps = await db.query(
+      'pawn_closures',
+      where: 'pawnTicketId = ?',
+      whereArgs: [ticketId],
+    );
+
+    if (maps.isNotEmpty) {
+      return maps.first;
+    }
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> getAllPawnClosures() async {
+    final db = await database;
+    return await db.query('pawn_closures', orderBy: 'closureDate DESC');
+  }
+
+  // Pawn Dashboard Statistics
+  Future<Map<String, dynamic>> getPawnDashboardData() async {
+    final db = await database;
+
+    // Get all tickets to calculate accurate statistics
+    final allTicketsResult = await db.query('pawn_tickets', orderBy: 'pawnDate DESC');
+    
+    int activeLoans = 0;
+    int overdueLoans = 0;
+    int loansNearingDue = 0;
+    double totalPrincipalOutstanding = 0.0;
+    double totalInterestOutstanding = 0.0;
+    
+    final now = DateTime.now();
+    final nextWeek = now.add(Duration(days: 7));
+    
+    for (final ticketMap in allTicketsResult) {
+      final ticket = PawnTicket.fromMap(ticketMap);
+      
+      // Skip closed tickets
+      if (ticket.status == PawnStatus.closed || ticket.status == PawnStatus.auctionEligible) {
+        continue;
+      }
+      
+      // Determine actual status based on due date
+      bool isOverdue = now.isAfter(ticket.dueDate);
+      bool isNearingDue = !isOverdue && now.isBefore(ticket.dueDate) && 
+                          ticket.dueDate.isBefore(nextWeek);
+      
+      if (isOverdue) {
+        overdueLoans++;
+      } else {
+        activeLoans++; // Still active (not yet due)
+      }
+      
+      if (isNearingDue) {
+        loansNearingDue++;
+      }
+      
+      // Calculate principal for active tickets (not overdue)
+      if (!isOverdue) {
+        totalPrincipalOutstanding += ticket.loanAmountGiven;
+      }
+      
+      // Calculate interest for all active/overdue tickets
+      final days = now.difference(ticket.pawnDate).inDays;
+      
+      if (days > 0) {
+        double interest = 0.0;
+        switch (ticket.interestType) {
+          case InterestType.daily:
+            // Simple interest: (Principal × Rate × Time) / 100
+            // For daily rate: (Principal × (rate/365) × days) / 100
+            interest = (ticket.loanAmountGiven * (ticket.interestPercentage / 365) * days) / 100;
+            break;
+          case InterestType.monthly:
+            // Monthly interest: Principal × (rate/100) × months
+            final months = days / 30;
+            interest = ticket.loanAmountGiven * (ticket.interestPercentage / 100) * months;
+            break;
+          case InterestType.flat:
+            // Flat interest is calculated once regardless of duration
+            interest = ticket.loanAmountGiven * (ticket.interestPercentage / 100);
+            break;
+        }
+        
+        // Add penal interest if overdue
+        if (isOverdue) {
+          final overdueDays = now.difference(ticket.dueDate).inDays;
+          if (overdueDays > 0) {
+            // Penal interest at 1.5x the original rate
+            final penalRate = ticket.interestPercentage * 1.5;
+            final penalInterest = (ticket.loanAmountGiven * (penalRate / 365) * overdueDays) / 100;
+            interest += penalInterest;
+          }
+        }
+        
+        totalInterestOutstanding += interest;
+      }
+    }
+
+    // Total customers
+    final totalCustomersResult = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM pawn_customers',
+    );
+
+    return {
+      'activeLoans': activeLoans,
+      'overdueLoans': overdueLoans,
+      'totalPrincipalOutstanding': totalPrincipalOutstanding,
+      'totalInterestOutstanding': totalInterestOutstanding,
+      'loansNearingDue': loansNearingDue,
+      'totalCustomers': totalCustomersResult.first['count'] ?? 0,
+    };
+  }
+
+  // Pawn Reports
+  Future<List<Map<String, dynamic>>> getPawnTicketsByDateRange(
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    final db = await database;
+    return await db.query(
+      'pawn_tickets',
+      where: 'pawnDate BETWEEN ? AND ?',
+      whereArgs: [startDate.millisecondsSinceEpoch, endDate.millisecondsSinceEpoch],
+      orderBy: 'pawnDate DESC',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getPawnRepaymentsByDateRange(
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    final db = await database;
+    return await db.query(
+      'pawn_repayments',
+      where: 'repaymentDate BETWEEN ? AND ?',
+      whereArgs: [startDate.millisecondsSinceEpoch, endDate.millisecondsSinceEpoch],
+      orderBy: 'repaymentDate DESC',
+    );
+  }
+
+  // Search pawn tickets by query
+  Future<List<Map<String, dynamic>>> searchPawnTickets(String query) async {
+    final db = await database;
+    return await db.query(
+      'pawn_tickets',
+      where: 'pawnTicketNumber LIKE ? OR itemName LIKE ?',
+      whereArgs: ['%$query%', '%$query%'],
+      orderBy: 'pawnDate DESC',
+    );
+  }
+
+  // User operations
+  Future<User?> getUserByUsername(String username) async {
+    final db = await database;
+    final maps = await db.query(
+      'users',
+      where: 'username = ?',
+      whereArgs: [username],
+    );
+
+    if (maps.isNotEmpty) {
+      return User.fromMap(maps.first);
+    }
+    return null;
+  }
+
+  Future<int> insertUser(User user) async {
+    final db = await database;
+    return await db.insert('users', user.toMap());
+  }
+
+  Future<List<User>> getAllUsers() async {
+    final db = await database;
+    final maps = await db.query('users', orderBy: 'username ASC');
+    return maps.map((map) => User.fromMap(map)).toList();
+  }
+
+  Future<int> updateUser(User user) async {
+    final db = await database;
+    return await db.update(
+      'users',
+      user.toMap(),
+      where: 'id = ?',
+      whereArgs: [user.id],
+    );
+  }
+
+  Future<int> deleteUser(int userId) async {
+    final db = await database;
+    return await db.delete(
+      'users',
+      where: 'id = ?',
+      whereArgs: [userId],
+    );
+  }
 }
+

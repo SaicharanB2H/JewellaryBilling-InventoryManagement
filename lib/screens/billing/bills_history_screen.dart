@@ -433,22 +433,20 @@ class _BillsHistoryScreenState extends State<BillsHistoryScreen> {
           'Bills History',
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.black87, // Darker text for better visibility
         elevation: 0,
         actions: [
           IconButton(
-            icon: Icon(Icons.filter_list, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.filter_list),
             onPressed: _showFilterDialog,
             tooltip: 'Filter',
           ),
           IconButton(
-            icon: Icon(Icons.download, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.download),
             onPressed: _showExportDialog,
             tooltip: 'Export Data',
           ),
           IconButton(
-            icon: Icon(Icons.refresh, color: Colors.black87), // Changed to black for better visibility
+            icon: const Icon(Icons.refresh),
             onPressed: _loadInvoices,
             tooltip: 'Refresh',
           ),

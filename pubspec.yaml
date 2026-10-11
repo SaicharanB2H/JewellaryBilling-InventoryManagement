@@ -33,7 +33,7 @@ dependencies:
 
   # UI & Icons
   cupertino_icons: ^1.0.8
-  google_fonts: ^6.2.1
+  google_fonts: ^8.2.1
   
   # State Management
   provider: ^6.1.2
@@ -70,6 +70,11 @@ dependencies:
   
   # UI Components
   flutter_spinkit: ^5.2.1
+  signature: ^5.4.2
+
+  # File handling
+  permission_handler: ^11.1.0
+  open_file: ^3.3.2
   
   # Inventory Management
   uuid: ^4.5.1

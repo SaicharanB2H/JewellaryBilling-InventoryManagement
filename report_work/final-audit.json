@@ -1,0 +1,52 @@
+{
+  "reference_sha256": "c69ad14f611dda65ae0e4333c5eb26cffdce971c23be2f4a13bf256150a0b7e2",
+  "changed_parts": [
+    "word/document.xml",
+    "word/_rels/document.xml.rels",
+    "word/settings.xml"
+  ],
+  "preserved_parts": [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "word/footnotes.xml",
+    "word/endnotes.xml",
+    "word/footer1.xml",
+    "word/footer2.xml",
+    "word/footer3.xml",
+    "word/media/image1.png",
+    "word/media/image2.png",
+    "word/theme/theme1.xml",
+    "word/numbering.xml",
+    "word/styles.xml",
+    "word/webSettings.xml",
+    "word/fontTable.xml",
+    "docProps/core.xml",
+    "docProps/app.xml"
+  ],
+  "refreshed_page_fields": 22,
+  "page_values": {
+    "TitlePage": "i",
+    "Declaration": "ii",
+    "Certificate": "iii",
+    "IndustryCertificate": "iv",
+    "Acknowledgement": "v",
+    "Contents": "vi",
+    "ListTables": "vii",
+    "ListFigures": "viii",
+    "Abbreviations": "ix",
+    "Abstract": "x",
+    "Chapter1": "1",
+    "Chapter2": "3",
+    "Chapter3": "6",
+    "Chapter4": "12",
+    "References": "13",
+    "Appendix": "14",
+    "Table1": "4",
+    "Table2": "5",
+    "Table3": "6",
+    "Table4": "10",
+    "Figure1": "3",
+    "Figure2": "7"
+  },
+  "document_bytes": 188060
+}

@@ -93,8 +93,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           widget.customer.name,
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.white,
+        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),

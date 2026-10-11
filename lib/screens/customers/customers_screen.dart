@@ -86,8 +86,6 @@ class _CustomersScreenState extends State<CustomersScreen> {
           'Customers',
           style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.black87, // Darker text for better visibility
         elevation: 0,
       ),
       body: Column(
