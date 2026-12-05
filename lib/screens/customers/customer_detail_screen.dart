@@ -134,7 +134,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
             if (_isLoadingHistory)
               const Center(
-                child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+                child: CircularProgressIndicator(color: Color(0xFF1D4ED8)),
               )
             else if (_purchaseHistory.isEmpty)
               _buildNoPurchaseHistory()
@@ -152,7 +152,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             ),
           );
         },
-        backgroundColor: const Color(0xFFFFD700),
+        backgroundColor: const Color(0xFF1D4ED8),
         icon: const Icon(Icons.receipt_long, color: Colors.white),
         label: Text(
           'Create Bill',
@@ -178,7 +178,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               children: [
                 CircleAvatar(
                   radius: 30,
-                  backgroundColor: const Color(0xFFFFD700),
+                  backgroundColor: const Color(0xFF1D4ED8),
                   child: Text(
                     widget.customer.name.substring(0, 1).toUpperCase(),
                     style: GoogleFonts.lato(
@@ -366,7 +366,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                         style: GoogleFonts.lato(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFFFD700),
+                          color: const Color(0xFF1D4ED8),
                         ),
                       ),
                       Text(

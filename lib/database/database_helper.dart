@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/models.dart';
+import '../services/cloud_store.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -272,7 +273,11 @@ class DatabaseHelper {
       try {
         await db.rawUpdate(
           'UPDATE shop_settings SET shop_name = ?, phone = ?, email = ? WHERE id = 1',
-          ['Sri Bhargav Rama Jewellers', '9014296309', 'info@sribhargavaramajewellers.com'], // Updated details
+          [
+            'Sri Bhargav Rama Jewellers',
+            '9014296309',
+            'info@sribhargavaramajewellers.com',
+          ], // Updated details
         );
       } catch (e) {
         print('Error updating shop settings: $e');
@@ -454,30 +459,53 @@ class DatabaseHelper {
     ''');
 
     // Create indexes for pawn tables
-    await db.execute('CREATE INDEX idx_pawn_customers_mobile ON pawn_customers (mobileNumber)');
-    await db.execute('CREATE INDEX idx_pawn_customers_name ON pawn_customers (fullName)');
-    await db.execute('CREATE INDEX idx_pawn_tickets_customer_id ON pawn_tickets (customerId)');
-    await db.execute('CREATE INDEX idx_pawn_tickets_ticket_number ON pawn_tickets (pawnTicketNumber)');
-    await db.execute('CREATE INDEX idx_pawn_tickets_due_date ON pawn_tickets (dueDate)');
-    await db.execute('CREATE INDEX idx_pawn_tickets_status ON pawn_tickets (status)');
-    await db.execute('CREATE INDEX idx_pawn_repayments_ticket_id ON pawn_repayments (pawnTicketId)');
-    await db.execute('CREATE INDEX idx_pawn_repayments_date ON pawn_repayments (repaymentDate)');
-    await db.execute('CREATE INDEX idx_pawn_renewals_ticket_id ON pawn_renewals (pawnTicketId)');
-    await db.execute('CREATE INDEX idx_pawn_closures_ticket_id ON pawn_closures (pawnTicketId)');
+    await db.execute(
+      'CREATE INDEX idx_pawn_customers_mobile ON pawn_customers (mobileNumber)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_customers_name ON pawn_customers (fullName)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_tickets_customer_id ON pawn_tickets (customerId)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_tickets_ticket_number ON pawn_tickets (pawnTicketNumber)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_tickets_due_date ON pawn_tickets (dueDate)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_tickets_status ON pawn_tickets (status)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_repayments_ticket_id ON pawn_repayments (pawnTicketId)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_repayments_date ON pawn_repayments (repaymentDate)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_renewals_ticket_id ON pawn_renewals (pawnTicketId)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pawn_closures_ticket_id ON pawn_closures (pawnTicketId)',
+    );
   }
 
   // Inventory item operations
   Future<int> insertInventoryItem(Map<String, dynamic> item) async {
+    if (CloudStore.enabled) return CloudStore.addItem(item);
     final db = await database;
     return await db.insert('inventory_items', item);
   }
 
   Future<List<Map<String, dynamic>>> getAllInventoryItems() async {
+    if (CloudStore.enabled) return CloudStore.inventory();
     final db = await database;
     return await db.query('inventory_items', orderBy: 'created_at DESC');
   }
 
   Future<Map<String, dynamic>?> getInventoryItemByUid(String uid) async {
+    if (CloudStore.enabled) return CloudStore.item('uid', uid);
     final db = await database;
     final maps = await db.query(
       'inventory_items',
@@ -492,6 +520,7 @@ class DatabaseHelper {
   }
 
   Future<Map<String, dynamic>?> getInventoryItemBySku(String sku) async {
+    if (CloudStore.enabled) return CloudStore.item('sku', sku);
     final db = await database;
     final maps = await db.query(
       'inventory_items',
@@ -508,6 +537,13 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getInventoryItemsByCategory(
     String category,
   ) async {
+    if (CloudStore.enabled) {
+      return CloudStore.rows(
+        'jm_inventory',
+        field: 'category',
+        equals: category,
+      );
+    }
     final db = await database;
     return await db.query(
       'inventory_items',
@@ -520,6 +556,13 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getInventoryItemsByMaterial(
     String material,
   ) async {
+    if (CloudStore.enabled) {
+      return CloudStore.rows(
+        'jm_inventory',
+        field: 'material',
+        equals: material,
+      );
+    }
     final db = await database;
     return await db.query(
       'inventory_items',
@@ -532,6 +575,9 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getInventoryItemsByStatus(
     String status,
   ) async {
+    if (CloudStore.enabled) {
+      return CloudStore.rows('jm_inventory', field: 'status', equals: status);
+    }
     final db = await database;
     return await db.query(
       'inventory_items',
@@ -542,6 +588,18 @@ class DatabaseHelper {
   }
 
   Future<List<Map<String, dynamic>>> searchInventoryItems(String query) async {
+    if (CloudStore.enabled) {
+      final search = query.toLowerCase();
+      return (await CloudStore.inventory())
+          .where(
+            (i) => [
+              'sku',
+              'category',
+              'location',
+            ].any((key) => (i[key] as String).toLowerCase().contains(search)),
+          )
+          .toList();
+    }
     final db = await database;
     return await db.query(
       'inventory_items',
@@ -552,6 +610,7 @@ class DatabaseHelper {
   }
 
   Future<int> updateInventoryItem(String uid, Map<String, dynamic> item) async {
+    if (CloudStore.enabled) return CloudStore.updateItem(uid, item);
     final db = await database;
     return await db.update(
       'inventory_items',
@@ -562,6 +621,7 @@ class DatabaseHelper {
   }
 
   Future<int> deleteInventoryItem(String uid) async {
+    if (CloudStore.enabled) return CloudStore.deleteItem(uid);
     final db = await database;
     return await db.delete(
       'inventory_items',
@@ -574,6 +634,7 @@ class DatabaseHelper {
   Future<int> insertInventoryTransaction(
     Map<String, dynamic> transaction,
   ) async {
+    if (CloudStore.enabled) return CloudStore.logTransaction(transaction);
     final db = await database;
     return await db.insert('inventory_transactions', transaction);
   }
@@ -581,6 +642,13 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getTransactionsByItemUid(
     String itemUid,
   ) async {
+    if (CloudStore.enabled) {
+      return CloudStore.rows(
+        'jm_inventory_transactions',
+        field: 'item_uid',
+        equals: itemUid,
+      );
+    }
     final db = await database;
     return await db.query(
       'inventory_transactions',
@@ -591,6 +659,7 @@ class DatabaseHelper {
   }
 
   Future<List<Map<String, dynamic>>> getAllInventoryTransactions() async {
+    if (CloudStore.enabled) return CloudStore.rows('jm_inventory_transactions');
     final db = await database;
     return await db.query('inventory_transactions', orderBy: 'timestamp DESC');
   }
@@ -599,6 +668,15 @@ class DatabaseHelper {
     DateTime startDate,
     DateTime endDate,
   ) async {
+    if (CloudStore.enabled) {
+      return (await getAllInventoryTransactions())
+          .where(
+            (t) =>
+                (t['timestamp'] as int) >= startDate.millisecondsSinceEpoch &&
+                (t['timestamp'] as int) <= endDate.millisecondsSinceEpoch,
+          )
+          .toList();
+    }
     final db = await database;
     return await db.query(
       'inventory_transactions',
@@ -613,6 +691,13 @@ class DatabaseHelper {
 
   // Generate next SKU
   Future<String> generateSKU(String material, String category) async {
+    if (CloudStore.enabled) {
+      return await CloudStore.client.rpc(
+            'jm_next_sku',
+            params: {'p_material': material, 'p_category': category},
+          )
+          as String;
+    }
     final db = await database;
     final prefix = material == 'Gold' ? 'G' : 'S';
     final categoryCode = category.substring(0, 3).toUpperCase();
@@ -630,6 +715,7 @@ class DatabaseHelper {
 
   // Inventory Dashboard Statistics
   Future<Map<String, dynamic>> getInventoryDashboardData() async {
+    if (CloudStore.enabled) return CloudStore.inventoryStats();
     final db = await database;
 
     // Total items
@@ -683,6 +769,34 @@ class DatabaseHelper {
     DateTime startDate,
     DateTime endDate,
   ) async {
+    if (CloudStore.enabled) {
+      final items = await CloudStore.inventory();
+      final transactions = await getTransactionsByDateRange(startDate, endDate);
+      final sold = transactions
+          .where((t) => t['action'] == 'sold')
+          .map((t) => t['item_uid'])
+          .toSet();
+      final soldItems = items.where((i) => sold.contains(i['uid']));
+      return {
+        'soldCount': sold.length,
+        'soldWeight': soldItems.fold(
+          0.0,
+          (s, i) => s + (i['net_weight'] as num).toDouble(),
+        ),
+        'soldMakingCharges': soldItems.fold(
+          0.0,
+          (s, i) => s + (i['making_charge'] as num).toDouble(),
+        ),
+        'addedCount': items
+            .where(
+              (i) =>
+                  (i['created_at'] as int) >=
+                      startDate.millisecondsSinceEpoch &&
+                  (i['created_at'] as int) <= endDate.millisecondsSinceEpoch,
+            )
+            .length,
+      };
+    }
     final db = await database;
 
     // Items sold in date range
@@ -720,6 +834,27 @@ class DatabaseHelper {
 
   // Get top selling categories
   Future<List<Map<String, dynamic>>> getTopSellingCategories(int limit) async {
+    if (CloudStore.enabled) {
+      final sold = (await getAllInventoryTransactions())
+          .where((t) => t['action'] == 'sold')
+          .map((t) => t['item_uid'])
+          .toSet();
+      final groups = <String, Map<String, dynamic>>{};
+      for (final item in await CloudStore.inventory()) {
+        if (!sold.contains(item['uid'])) continue;
+        final group = groups.putIfAbsent(
+          item['category'] as String,
+          () => {'category': item['category'], 'count': 0, 'total_weight': 0.0},
+        );
+        group['count'] = (group['count'] as int) + 1;
+        group['total_weight'] =
+            (group['total_weight'] as num) + (item['net_weight'] as num);
+      }
+      return (groups.values.toList()
+            ..sort((a, b) => (b['count'] as int).compareTo(a['count'] as int)))
+          .take(limit)
+          .toList();
+    }
     final db = await database;
     return await db.rawQuery(
       '''
@@ -740,6 +875,13 @@ class DatabaseHelper {
 
   // Get customer by ID
   Future<Map<String, dynamic>?> getCustomerById(int id) async {
+    if (CloudStore.enabled) {
+      return CloudStore.client
+          .from('jm_customers')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
+    }
     final db = await database;
     final maps = await db.query('customers', where: 'id = ?', whereArgs: [id]);
 
@@ -751,6 +893,10 @@ class DatabaseHelper {
 
   // Get customer by ID as Customer object
   Future<Customer?> getCustomerByIdAsCustomer(int id) async {
+    if (CloudStore.enabled) {
+      final row = await getCustomerById(id);
+      return row == null ? null : Customer.fromMap(row);
+    }
     final db = await database;
     final maps = await db.query('customers', where: 'id = ?', whereArgs: [id]);
 
@@ -762,6 +908,7 @@ class DatabaseHelper {
 
   // Get shop settings
   Future<Map<String, dynamic>?> getShopSettings() async {
+    if (CloudStore.enabled) return CloudStore.settings();
     final db = await database;
     final maps = await db.query('shop_settings', limit: 1);
 
@@ -773,6 +920,9 @@ class DatabaseHelper {
 
   // Get shop settings as ShopSettings object
   Future<ShopSettings?> getShopSettingsAsObject() async {
+    if (CloudStore.enabled) {
+      return ShopSettings.fromMap(await CloudStore.settings());
+    }
     final db = await database;
     final maps = await db.query('shop_settings', limit: 1);
 
@@ -784,6 +934,7 @@ class DatabaseHelper {
 
   // Update shop settings
   Future<int> updateShopSettings(Map<String, dynamic> settings) async {
+    if (CloudStore.enabled) return CloudStore.updateSettings(settings);
     final db = await database;
     final maps = await db.query('shop_settings', limit: 1);
 
@@ -801,8 +952,12 @@ class DatabaseHelper {
 
   // Get all invoices
   Future<List<Map<String, dynamic>>> getAllInvoices() async {
+    if (CloudStore.enabled) return CloudStore.invoices();
     final db = await database;
-    final invoiceMaps = await db.query('invoices', orderBy: 'invoice_date DESC');
+    final invoiceMaps = await db.query(
+      'invoices',
+      orderBy: 'invoice_date DESC',
+    );
 
     List<Map<String, dynamic>> invoices = [];
     for (final invoiceMap in invoiceMaps) {
@@ -817,13 +972,23 @@ class DatabaseHelper {
 
   // Get all invoices as Invoice objects
   Future<List<Invoice>> getAllInvoicesAsInvoiceObjects() async {
+    if (CloudStore.enabled) {
+      return (await CloudStore.invoices())
+          .map(CloudStore.invoiceFromMap)
+          .toList();
+    }
     final db = await database;
-    final invoiceMaps = await db.query('invoices', orderBy: 'invoice_date DESC');
+    final invoiceMaps = await db.query(
+      'invoices',
+      orderBy: 'invoice_date DESC',
+    );
 
     List<Invoice> invoices = [];
     for (final invoiceMap in invoiceMaps) {
       final items = await getInvoiceItems(invoiceMap['id'] as int);
-      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoiceItems = items
+          .map((item) => InvoiceItem.fromMap(item))
+          .toList();
       final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
       invoices.add(invoice);
     }
@@ -833,6 +998,13 @@ class DatabaseHelper {
 
   // Get invoice items by invoice ID
   Future<List<Map<String, dynamic>>> getInvoiceItems(int invoiceId) async {
+    if (CloudStore.enabled) {
+      return CloudStore.rows(
+        'jm_invoice_items',
+        field: 'invoice_id',
+        equals: invoiceId,
+      );
+    }
     final db = await database;
     final maps = await db.query(
       'invoice_items',
@@ -843,7 +1015,14 @@ class DatabaseHelper {
   }
 
   // Get invoices by customer ID
-  Future<List<Map<String, dynamic>>> getInvoicesByCustomer(int customerId) async {
+  Future<List<Map<String, dynamic>>> getInvoicesByCustomer(
+    int customerId,
+  ) async {
+    if (CloudStore.enabled) {
+      return (await CloudStore.invoices())
+          .where((i) => i['customer_id'] == customerId)
+          .toList();
+    }
     final db = await database;
     final invoiceMaps = await db.query(
       'invoices',
@@ -864,7 +1043,14 @@ class DatabaseHelper {
   }
 
   // Get invoices by customer ID as Invoice objects
-  Future<List<Invoice>> getInvoicesByCustomerAsInvoiceObjects(int customerId) async {
+  Future<List<Invoice>> getInvoicesByCustomerAsInvoiceObjects(
+    int customerId,
+  ) async {
+    if (CloudStore.enabled) {
+      return (await getInvoicesByCustomer(
+        customerId,
+      )).map(CloudStore.invoiceFromMap).toList();
+    }
     final db = await database;
     final invoiceMaps = await db.query(
       'invoices',
@@ -876,7 +1062,9 @@ class DatabaseHelper {
     List<Invoice> invoices = [];
     for (final invoiceMap in invoiceMaps) {
       final items = await getInvoiceItems(invoiceMap['id'] as int);
-      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoiceItems = items
+          .map((item) => InvoiceItem.fromMap(item))
+          .toList();
       final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
       invoices.add(invoice);
     }
@@ -889,6 +1077,12 @@ class DatabaseHelper {
     DateTime startDate,
     DateTime endDate,
   ) async {
+    if (CloudStore.enabled) {
+      return (await CloudStore.invoices()).where((i) {
+        final date = DateTime.parse(i['invoice_date'] as String);
+        return !date.isBefore(startDate) && !date.isAfter(endDate);
+      }).toList();
+    }
     final db = await database;
     final invoiceMaps = await db.query(
       'invoices',
@@ -913,6 +1107,12 @@ class DatabaseHelper {
     DateTime startDate,
     DateTime endDate,
   ) async {
+    if (CloudStore.enabled) {
+      return (await getInvoicesByDateRange(
+        startDate,
+        endDate,
+      )).map(CloudStore.invoiceFromMap).toList();
+    }
     final db = await database;
     final invoiceMaps = await db.query(
       'invoices',
@@ -924,7 +1124,9 @@ class DatabaseHelper {
     List<Invoice> invoices = [];
     for (final invoiceMap in invoiceMaps) {
       final items = await getInvoiceItems(invoiceMap['id'] as int);
-      final invoiceItems = items.map((item) => InvoiceItem.fromMap(item)).toList();
+      final invoiceItems = items
+          .map((item) => InvoiceItem.fromMap(item))
+          .toList();
       final invoice = Invoice.fromMap(invoiceMap, invoiceItems);
       invoices.add(invoice);
     }
@@ -934,6 +1136,7 @@ class DatabaseHelper {
 
   // Update invoice
   Future<int> updateInvoice(Invoice invoice) async {
+    if (CloudStore.enabled) return CloudStore.updatePayment(invoice);
     final db = await database;
     return await db.update(
       'invoices',
@@ -959,6 +1162,9 @@ class DatabaseHelper {
 
   // Insert invoice
   Future<int> insertInvoice(Invoice invoice) async {
+    if (CloudStore.enabled) {
+      throw StateError('Use the shared bill transaction to save invoices.');
+    }
     final db = await database;
     final invoiceId = await db.insert('invoices', {
       'invoice_number': invoice.invoiceNumber,
@@ -1000,26 +1206,42 @@ class DatabaseHelper {
 
   // Generate unique invoice number
   Future<String> generateInvoiceNumber() async {
+    if (CloudStore.enabled) return 'Assigned when saved';
     final db = await database;
     final result = await db.rawQuery(
       'SELECT MAX(id) as max_id FROM invoices WHERE invoice_number LIKE ?',
       ['INV-%'],
     );
-    
+
     int maxId = 0;
     if (result.isNotEmpty && result.first['max_id'] != null) {
       maxId = result.first['max_id'] as int;
     }
-    
+
     // Format invoice number as INV-YYYYMMDD-### (e.g., INV-20230101-001)
-    String dateStr = DateTime.now().toString().split(' ')[0].replaceAll('-', '');
-    String invoiceNumber = 'INV-$dateStr-${(maxId + 1).toString().padLeft(3, '0')}';
-    
+    String dateStr = DateTime.now()
+        .toString()
+        .split(' ')[0]
+        .replaceAll('-', '');
+    String invoiceNumber =
+        'INV-$dateStr-${(maxId + 1).toString().padLeft(3, '0')}';
+
     return invoiceNumber;
   }
 
   // Search customers
   Future<List<Customer>> searchCustomers(String query) async {
+    if (CloudStore.enabled) {
+      final value = query.toLowerCase();
+      return (await getAllCustomers())
+          .where(
+            (c) =>
+                c.name.toLowerCase().contains(value) ||
+                c.phone.contains(value) ||
+                (c.email?.toLowerCase().contains(value) ?? false),
+          )
+          .toList();
+    }
     final db = await database;
     final maps = await db.query(
       'customers',
@@ -1031,8 +1253,39 @@ class DatabaseHelper {
     return maps.map((map) => Customer.fromMap(map)).toList();
   }
 
+  // Find a customer by their complete phone number, not a partial search match.
+  Future<Customer?> getCustomerByPhone(String phone) async {
+    if (CloudStore.enabled) {
+      final rows = await CloudStore.rows(
+        'jm_customers',
+        field: 'phone',
+        equals: phone.trim(),
+      );
+      return rows.isEmpty ? null : Customer.fromMap(rows.first);
+    }
+    final db = await database;
+    final maps = await db.query(
+      'customers',
+      where: 'TRIM(phone) = ?',
+      whereArgs: [phone.trim()],
+      orderBy: 'id',
+      limit: 1,
+    );
+    return maps.isEmpty ? null : Customer.fromMap(maps.first);
+  }
+
   // Insert customer
   Future<int> insertCustomer(Customer customer) async {
+    if (CloudStore.enabled) {
+      CloudStore.requireAdmin();
+      final data = customer.toMap()..remove('id');
+      final row = await CloudStore.client
+          .from('jm_customers')
+          .insert(data)
+          .select('id')
+          .single();
+      return row['id'] as int;
+    }
     final db = await database;
     return await db.insert('customers', {
       'name': customer.name,
@@ -1070,11 +1323,7 @@ class DatabaseHelper {
   // Delete product
   Future<int> deleteProduct(int id) async {
     final db = await database;
-    return await db.delete(
-      'products',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('products', where: 'id = ?', whereArgs: [id]);
   }
 
   // Insert product
@@ -1117,11 +1366,7 @@ class DatabaseHelper {
   // Get product by ID
   Future<Product?> getProductById(int id) async {
     final db = await database;
-    final maps = await db.query(
-      'products',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final maps = await db.query('products', where: 'id = ?', whereArgs: [id]);
     if (maps.isNotEmpty) {
       return Product.fromMap(maps.first);
     }
@@ -1130,71 +1375,73 @@ class DatabaseHelper {
 
   // Get dashboard data
   Future<Map<String, dynamic>> getDashboardData() async {
+    if (CloudStore.enabled) return CloudStore.dashboard();
     final db = await database;
-    
+
     // Get today's date range
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day);
     final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
-    
+
     // Get month's date range
     final startOfMonth = DateTime(today.year, today.month, 1);
     final endOfMonth = DateTime(today.year, today.month + 1, 0, 23, 59, 59);
-    
+
     // Today's sales
     final todaySalesResult = await db.rawQuery(
       'SELECT SUM(total_amount) as total FROM invoices WHERE invoice_date BETWEEN ? AND ?',
       [startOfDay.toIso8601String(), endOfDay.toIso8601String()],
     );
     final todaySales = todaySalesResult.first['total'] as double? ?? 0.0;
-    
+
     // Today's invoice count
     final todayInvoiceCountResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM invoices WHERE invoice_date BETWEEN ? AND ?',
       [startOfDay.toIso8601String(), endOfDay.toIso8601String()],
     );
     final todayInvoiceCount = todayInvoiceCountResult.first['count'] as int;
-    
+
     // Month's sales
     final monthSalesResult = await db.rawQuery(
       'SELECT SUM(total_amount) as total FROM invoices WHERE invoice_date BETWEEN ? AND ?',
       [startOfMonth.toIso8601String(), endOfMonth.toIso8601String()],
     );
     final monthSales = monthSalesResult.first['total'] as double? ?? 0.0;
-    
+
     // Month's invoice count
     final monthInvoiceCountResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM invoices WHERE invoice_date BETWEEN ? AND ?',
       [startOfMonth.toIso8601String(), endOfMonth.toIso8601String()],
     );
     final monthInvoiceCount = monthInvoiceCountResult.first['count'] as int;
-    
+
     // Customer count
     final customerCountResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM customers',
     );
     final customerCount = customerCountResult.first['count'] as int;
-    
+
     // Product count
     final productCountResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM products',
     );
     final productCount = productCountResult.first['count'] as int;
-    
+
     // Pending invoice count
     final pendingInvoiceCountResult = await db.rawQuery(
       'SELECT COUNT(*) as count FROM invoices WHERE payment_status = ?',
       ['pending'],
     );
     final pendingInvoiceCount = pendingInvoiceCountResult.first['count'] as int;
-    
+
     // Pending invoice amount
     final pendingInvoiceAmountResult = await db.rawQuery(
       'SELECT SUM(total_amount) as total FROM invoices WHERE payment_status = ?',
       ['pending'],
     );
-    final pendingInvoiceAmount = pendingInvoiceAmountResult.first['total'] as double? ?? 0.0;
-    
+    final pendingInvoiceAmount =
+        pendingInvoiceAmountResult.first['total'] as double? ?? 0.0;
+
     return {
       'todaySales': todaySales,
       'todayInvoiceCount': todayInvoiceCount,
@@ -1209,6 +1456,11 @@ class DatabaseHelper {
 
   // Get all customers
   Future<List<Customer>> getAllCustomers() async {
+    if (CloudStore.enabled) {
+      return (await CloudStore.rows(
+        'jm_customers',
+      )).map(Customer.fromMap).toList();
+    }
     final db = await database;
     final maps = await db.query('customers', orderBy: 'name');
     return maps.map((map) => Customer.fromMap(map)).toList();
@@ -1216,6 +1468,14 @@ class DatabaseHelper {
 
   // Update customer
   Future<int> updateCustomer(Customer customer) async {
+    if (CloudStore.enabled) {
+      CloudStore.requireAdmin();
+      await CloudStore.client
+          .from('jm_customers')
+          .update(customer.toMap())
+          .eq('id', customer.id!);
+      return 1;
+    }
     final db = await database;
     return await db.update(
       'customers',
@@ -1234,12 +1494,13 @@ class DatabaseHelper {
 
   // Delete customer
   Future<int> deleteCustomer(int id) async {
+    if (CloudStore.enabled) {
+      CloudStore.requireAdmin();
+      await CloudStore.client.from('jm_customers').delete().eq('id', id);
+      return 1;
+    }
     final db = await database;
-    return await db.delete(
-      'customers',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('customers', where: 'id = ?', whereArgs: [id]);
   }
 
   // Pawn Customer Operations
@@ -1303,11 +1564,7 @@ class DatabaseHelper {
 
   Future<int> deletePawnCustomer(int id) async {
     final db = await database;
-    return await db.delete(
-      'pawn_customers',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('pawn_customers', where: 'id = ?', whereArgs: [id]);
   }
 
   // Pawn Ticket Operations
@@ -1321,7 +1578,9 @@ class DatabaseHelper {
     return await db.query('pawn_tickets', orderBy: 'pawnDate DESC');
   }
 
-  Future<List<Map<String, dynamic>>> getPawnTicketsByStatus(PawnStatus status) async {
+  Future<List<Map<String, dynamic>>> getPawnTicketsByStatus(
+    PawnStatus status,
+  ) async {
     final db = await database;
     return await db.query(
       'pawn_tickets',
@@ -1331,7 +1590,9 @@ class DatabaseHelper {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getPawnTicketsByCustomerId(int customerId) async {
+  Future<List<Map<String, dynamic>>> getPawnTicketsByCustomerId(
+    int customerId,
+  ) async {
     final db = await database;
     return await db.query(
       'pawn_tickets',
@@ -1365,7 +1626,9 @@ class DatabaseHelper {
     return null;
   }
 
-  Future<Map<String, dynamic>?> getPawnTicketByNumber(String ticketNumber) async {
+  Future<Map<String, dynamic>?> getPawnTicketByNumber(
+    String ticketNumber,
+  ) async {
     final db = await database;
     final maps = await db.query(
       'pawn_tickets',
@@ -1393,7 +1656,10 @@ class DatabaseHelper {
     final db = await database;
     return await db.update(
       'pawn_tickets',
-      {'status': status.toString(), 'updatedAt': DateTime.now().millisecondsSinceEpoch},
+      {
+        'status': status.toString(),
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      },
       where: 'id = ?',
       whereArgs: [id],
     );
@@ -1401,11 +1667,7 @@ class DatabaseHelper {
 
   Future<int> deletePawnTicket(int id) async {
     final db = await database;
-    return await db.delete(
-      'pawn_tickets',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('pawn_tickets', where: 'id = ?', whereArgs: [id]);
   }
 
   // Pawn Repayment Operations
@@ -1414,7 +1676,9 @@ class DatabaseHelper {
     return await db.insert('pawn_repayments', repayment.toMap());
   }
 
-  Future<List<Map<String, dynamic>>> getPawnRepaymentsByTicketId(int ticketId) async {
+  Future<List<Map<String, dynamic>>> getPawnRepaymentsByTicketId(
+    int ticketId,
+  ) async {
     final db = await database;
     return await db.query(
       'pawn_repayments',
@@ -1462,7 +1726,9 @@ class DatabaseHelper {
     return await db.insert('pawn_renewals', renewal.toMap());
   }
 
-  Future<List<Map<String, dynamic>>> getPawnRenewalsByTicketId(int ticketId) async {
+  Future<List<Map<String, dynamic>>> getPawnRenewalsByTicketId(
+    int ticketId,
+  ) async {
     final db = await database;
     return await db.query(
       'pawn_renewals',
@@ -1507,78 +1773,94 @@ class DatabaseHelper {
     final db = await database;
 
     // Get all tickets to calculate accurate statistics
-    final allTicketsResult = await db.query('pawn_tickets', orderBy: 'pawnDate DESC');
-    
+    final allTicketsResult = await db.query(
+      'pawn_tickets',
+      orderBy: 'pawnDate DESC',
+    );
+
     int activeLoans = 0;
     int overdueLoans = 0;
     int loansNearingDue = 0;
     double totalPrincipalOutstanding = 0.0;
     double totalInterestOutstanding = 0.0;
-    
+
     final now = DateTime.now();
     final nextWeek = now.add(Duration(days: 7));
-    
+
     for (final ticketMap in allTicketsResult) {
       final ticket = PawnTicket.fromMap(ticketMap);
-      
+
       // Skip closed tickets
-      if (ticket.status == PawnStatus.closed || ticket.status == PawnStatus.auctionEligible) {
+      if (ticket.status == PawnStatus.closed ||
+          ticket.status == PawnStatus.auctionEligible) {
         continue;
       }
-      
+
       // Determine actual status based on due date
       bool isOverdue = now.isAfter(ticket.dueDate);
-      bool isNearingDue = !isOverdue && now.isBefore(ticket.dueDate) && 
-                          ticket.dueDate.isBefore(nextWeek);
-      
+      bool isNearingDue =
+          !isOverdue &&
+          now.isBefore(ticket.dueDate) &&
+          ticket.dueDate.isBefore(nextWeek);
+
       if (isOverdue) {
         overdueLoans++;
       } else {
         activeLoans++; // Still active (not yet due)
       }
-      
+
       if (isNearingDue) {
         loansNearingDue++;
       }
-      
+
       // Calculate principal for active tickets (not overdue)
       if (!isOverdue) {
         totalPrincipalOutstanding += ticket.loanAmountGiven;
       }
-      
+
       // Calculate interest for all active/overdue tickets
       final days = now.difference(ticket.pawnDate).inDays;
-      
+
       if (days > 0) {
         double interest = 0.0;
         switch (ticket.interestType) {
           case InterestType.daily:
             // Simple interest: (Principal × Rate × Time) / 100
             // For daily rate: (Principal × (rate/365) × days) / 100
-            interest = (ticket.loanAmountGiven * (ticket.interestPercentage / 365) * days) / 100;
+            interest =
+                (ticket.loanAmountGiven *
+                    (ticket.interestPercentage / 365) *
+                    days) /
+                100;
             break;
           case InterestType.monthly:
             // Monthly interest: Principal × (rate/100) × months
             final months = days / 30;
-            interest = ticket.loanAmountGiven * (ticket.interestPercentage / 100) * months;
+            interest =
+                ticket.loanAmountGiven *
+                (ticket.interestPercentage / 100) *
+                months;
             break;
           case InterestType.flat:
             // Flat interest is calculated once regardless of duration
-            interest = ticket.loanAmountGiven * (ticket.interestPercentage / 100);
+            interest =
+                ticket.loanAmountGiven * (ticket.interestPercentage / 100);
             break;
         }
-        
+
         // Add penal interest if overdue
         if (isOverdue) {
           final overdueDays = now.difference(ticket.dueDate).inDays;
           if (overdueDays > 0) {
             // Penal interest at 1.5x the original rate
             final penalRate = ticket.interestPercentage * 1.5;
-            final penalInterest = (ticket.loanAmountGiven * (penalRate / 365) * overdueDays) / 100;
+            final penalInterest =
+                (ticket.loanAmountGiven * (penalRate / 365) * overdueDays) /
+                100;
             interest += penalInterest;
           }
         }
-        
+
         totalInterestOutstanding += interest;
       }
     }
@@ -1607,7 +1889,10 @@ class DatabaseHelper {
     return await db.query(
       'pawn_tickets',
       where: 'pawnDate BETWEEN ? AND ?',
-      whereArgs: [startDate.millisecondsSinceEpoch, endDate.millisecondsSinceEpoch],
+      whereArgs: [
+        startDate.millisecondsSinceEpoch,
+        endDate.millisecondsSinceEpoch,
+      ],
       orderBy: 'pawnDate DESC',
     );
   }
@@ -1620,7 +1905,10 @@ class DatabaseHelper {
     return await db.query(
       'pawn_repayments',
       where: 'repaymentDate BETWEEN ? AND ?',
-      whereArgs: [startDate.millisecondsSinceEpoch, endDate.millisecondsSinceEpoch],
+      whereArgs: [
+        startDate.millisecondsSinceEpoch,
+        endDate.millisecondsSinceEpoch,
+      ],
       orderBy: 'repaymentDate DESC',
     );
   }
@@ -1674,11 +1962,6 @@ class DatabaseHelper {
 
   Future<int> deleteUser(int userId) async {
     final db = await database;
-    return await db.delete(
-      'users',
-      where: 'id = ?',
-      whereArgs: [userId],
-    );
+    return await db.delete('users', where: 'id = ?', whereArgs: [userId]);
   }
 }
-

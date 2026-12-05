@@ -1,0 +1,102 @@
+{
+  "[Content_Types].xml": {
+    "sha256": "5d72f7acf803f9d1d6d3670e9bd061cd9bbff94005512c7096463fa767b0b949",
+    "bytes": 2272
+  },
+  "_rels/.rels": {
+    "sha256": "c30fe099dbcfed4ecc4ae544ccf82f432c8d3bb665e2a301df283738b196d803",
+    "bytes": 737
+  },
+  "word/document.xml": {
+    "sha256": "7ee95992c0ef4d9416c27510d8919233b979ab381fd31eda9a173f68f5872aa4",
+    "bytes": 860454
+  },
+  "word/_rels/document.xml.rels": {
+    "sha256": "c2aa00969aff3d502581297182b25160714b9444b79bd2d4d8db13ebc4311290",
+    "bytes": 2279
+  },
+  "word/footnotes.xml": {
+    "sha256": "0f10c4be282f149ef4704014579023ee97b429a1556f5e90071880697e0128ad",
+    "bytes": 3056
+  },
+  "word/endnotes.xml": {
+    "sha256": "e33f171ed3851f72fdf1ea8fa1ab037461155e83f25836d53dfde5d9029a0c74",
+    "bytes": 3050
+  },
+  "word/header1.xml": {
+    "sha256": "6493dde3c6f1cd0ae072ff6a186cc2ad2bcc14c01bde93157fe7a59ff7c945de",
+    "bytes": 2743
+  },
+  "word/footer1.xml": {
+    "sha256": "670cecc8a3aec2b088eb14b084983e4847ea145c29e0890b572043861c36cabc",
+    "bytes": 2986
+  },
+  "word/media/image1.png": {
+    "sha256": "55a5a41dba3f02d30e860f686ac9c97f3324a97146c8f0e280e514d2a50f30e9",
+    "bytes": 91473
+  },
+  "word/media/image2.png": {
+    "sha256": "91c9f46c729121699f6e77a49efa7f4fc908fa7b269b3b51d6b82b1ad2bca395",
+    "bytes": 125800
+  },
+  "word/media/image3.png": {
+    "sha256": "6a9834c4226c5b73d52bf42ebb1d42ad0436570e851db802991ca63788b14e2b",
+    "bytes": 126664
+  },
+  "word/media/image4.png": {
+    "sha256": "0dd962c21d7827051bf8e4b4e135303c961cbdd5820a9bee2626002252ee6474",
+    "bytes": 43009
+  },
+  "word/media/image5.png": {
+    "sha256": "e72e76aaf1544d983fcd2c20e4418179be2cecad8b8051696bd006beac55a435",
+    "bytes": 491833
+  },
+  "word/theme/theme1.xml": {
+    "sha256": "488a401645c6030b741d7e912aa55ad9ec6b219d36a3247332454c0de867b827",
+    "bytes": 7076
+  },
+  "word/settings.xml": {
+    "sha256": "0dd164dedf92785f8330ada4321919c340c8f3aa5318bb25a3e68a330f786c0f",
+    "bytes": 4905
+  },
+  "customXml/item1.xml": {
+    "sha256": "af7cdb4c59ebdac57a933d6a29d30cfaf3f93e27e342938bc37f52a73ae229f0",
+    "bytes": 528
+  },
+  "customXml/itemProps1.xml": {
+    "sha256": "05868e64204851328b90ab5ec022e81ab6afbf6f704c050a6d69f8dcbdc9648e",
+    "bytes": 404
+  },
+  "word/numbering.xml": {
+    "sha256": "5ef5330d771b9b80a96fb27e40bf446e7712054833d86bd71eb8891edc1dcebe",
+    "bytes": 11980
+  },
+  "word/styles.xml": {
+    "sha256": "68408066d9a6f7608e389e11ce90c8b4dbcd15dd6b5498eaf2a42c72b751c52b",
+    "bytes": 39261
+  },
+  "word/webSettings.xml": {
+    "sha256": "8cf38c1c2e1331d7c9788b69d3805be726ee1fa9b95c64b7bf537f10c7e32c2a",
+    "bytes": 1849
+  },
+  "word/fontTable.xml": {
+    "sha256": "82a0c0fc6c3fd35d00551b42ff571f77d4d2708966b3f01267fd26b6f2739612",
+    "bytes": 2774
+  },
+  "docProps/core.xml": {
+    "sha256": "6208ea7068aa455bb09f39657ac09de86ca62a4e93e02205ecfa68d9538a640c",
+    "bytes": 877
+  },
+  "docProps/app.xml": {
+    "sha256": "360cb3999404a931709572dcd16d1474d692d12cff1d358f84f03496fca5d87c",
+    "bytes": 996
+  },
+  "docProps/custom.xml": {
+    "sha256": "422a7267955a33abf427a936ee7e0ea20eb7fc9ad87395ea980dc8b4af813ee6",
+    "bytes": 716
+  },
+  "customXml/_rels/item1.xml.rels": {
+    "sha256": "80482f86e196171d66001e0e74d1900408a3aaf2463e54005d251b5f2db9a0b0",
+    "bytes": 296
+  }
+}

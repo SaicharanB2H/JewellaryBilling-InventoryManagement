@@ -11,6 +11,7 @@ import '../models/invoice.dart';
 import '../models/customer.dart';
 import '../models/inventory_item.dart';
 import '../database/database_helper.dart';
+import '../services/cloud_store.dart';
 
 class DataExportService {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -419,7 +420,10 @@ class DataExportService {
     int? customerId,
   }) async {
     if (startDate != null && endDate != null) {
-      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(startDate, endDate);
+      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(
+        startDate,
+        endDate,
+      );
     } else if (customerId != null) {
       return await _dbHelper.getInvoicesByCustomerAsInvoiceObjects(customerId);
     } else {
@@ -499,6 +503,23 @@ class DataExportService {
   // Export inventory database file (SQLite)
   Future<String> exportInventoryDatabase() async {
     try {
+      if (CloudStore.enabled) {
+        CloudStore.requireAdmin();
+        final directory = await getApplicationDocumentsDirectory();
+        final exportDir = Directory('${directory.path}/exports');
+        await exportDir.create(recursive: true);
+        final path =
+            '${exportDir.path}/shared_inventory_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.json';
+        await File(path).writeAsString(
+          jsonEncode({
+            'exported_at': DateTime.now().toUtc().toIso8601String(),
+            'inventory_items': await _dbHelper.getAllInventoryItems(),
+            'inventory_transactions': await _dbHelper
+                .getAllInventoryTransactions(),
+          }),
+        );
+        return path;
+      }
       // Get the database file path
       final dbPath = join(await getDatabasesPath(), 'jewelry_shop.db');
       final dbFile = File(dbPath);
@@ -532,11 +553,8 @@ class DataExportService {
   Future<String> exportInventoryToExcel() async {
     try {
       // Get all inventory items from database
-      final db = await _dbHelper.database;
-      final List<Map<String, dynamic>> inventoryData = await db.query(
-        'inventory_items',
-        orderBy: 'created_at DESC',
-      );
+      final List<Map<String, dynamic>> inventoryData = await _dbHelper
+          .getAllInventoryItems();
 
       var excel = Excel.createExcel();
       Sheet sheet = excel['Inventory Items'];

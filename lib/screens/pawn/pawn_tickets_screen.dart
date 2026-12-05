@@ -251,8 +251,8 @@ class _PawnTicketsScreenState extends State<PawnTicketsScreen> {
             }
           });
         },
-        backgroundColor: const Color(0xFFFFD700),
-        foregroundColor: Colors.black87,
+        backgroundColor: const Color(0xFF1D4ED8),
+        foregroundColor: Colors.white,
         child: const Icon(Icons.add),
       ),
     );

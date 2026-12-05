@@ -6,6 +6,8 @@ class AppColors {
   static const Color midnightNavy = Color(0xFF0F172A); // Slate 900
   static const Color navySurface = Color(0xFF1E293B);  // Slate 800
   static const Color navyLight = Color(0xFF334155);    // Slate 700
+  static const Color actionBlue = Color(0xFF1D4ED8);
+  static const Color accentOnDark = Color(0xFFBFDBFE);
 
   // Gold & Metal Accents
   static const Color royalGold = Color(0xFFD4AF37);    // 24K Classic Gold
@@ -60,9 +62,11 @@ class AppTheme {
       primaryColor: AppColors.midnightNavy,
       scaffoldBackgroundColor: AppColors.scaffoldBg,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.warmGold,
+        seedColor: AppColors.actionBlue,
         primary: AppColors.midnightNavy,
-        secondary: AppColors.warmGold,
+        onPrimary: Colors.white,
+        secondary: AppColors.actionBlue,
+        onSecondary: Colors.white,
         surface: AppColors.cardBg,
         error: AppColors.danger,
       ),
@@ -97,7 +101,7 @@ class AppTheme {
       // Premium Elevated Buttons
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.warmGold,
+          backgroundColor: AppColors.midnightNavy,
           foregroundColor: Colors.white,
           elevation: 1.5,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -127,7 +131,7 @@ class AppTheme {
       // Text Buttons
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.warmGold,
+          foregroundColor: AppColors.actionBlue,
           textStyle: GoogleFonts.lato(
             fontWeight: FontWeight.w600,
             fontSize: 14,
@@ -137,7 +141,7 @@ class AppTheme {
 
       // Floating Action Button
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.warmGold,
+        backgroundColor: AppColors.midnightNavy,
         foregroundColor: Colors.white,
         elevation: 3,
       ),
@@ -171,7 +175,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.warmGold, width: 2),
+          borderSide: const BorderSide(color: AppColors.actionBlue, width: 2),
         ),
         labelStyle: GoogleFonts.lato(color: AppColors.textMuted, fontSize: 14),
         hintStyle: GoogleFonts.lato(color: AppColors.silver, fontSize: 14),

@@ -9,8 +9,12 @@ import '../../providers/invoice_provider.dart';
 import '../../providers/rate_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/inventory_provider.dart';
+import '../../providers/customer_provider.dart';
 import '../../services/invoice_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/inventory_code_scanner.dart';
+import '../../services/cloud_store.dart';
+import 'package:uuid/uuid.dart';
 
 class NewBillScreen extends StatefulWidget {
   const NewBillScreen({super.key});
@@ -20,9 +24,11 @@ class NewBillScreen extends StatefulWidget {
 }
 
 class _NewBillScreenState extends State<NewBillScreen> {
+  final String _requestId = const Uuid().v4();
   final TextEditingController _customerNameController = TextEditingController();
   final TextEditingController _customerPhoneController =
       TextEditingController();
+  final TextEditingController _discountController = TextEditingController();
   final List<BillItem> _billItems = [];
   final List<String> _scannedInventoryUids =
       []; // Track scanned inventory items
@@ -30,6 +36,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
   double _cgstAmount = 0.0;
   double _sgstAmount = 0.0;
   double _totalAmount = 0.0;
+  double _discountAmount = 0.0;
   double _goldRate = 5500.0;
   double _silverRate = 75.0;
   double _goldWastage = 8.0;
@@ -41,8 +48,34 @@ class _NewBillScreenState extends State<NewBillScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadRates();
+      _refreshRates();
     });
+  }
+
+  Future<void> _refreshRates() async {
+    if (CloudStore.enabled) await context.read<RateProvider>().loadRates();
+    if (mounted) _loadRates();
+  }
+
+  @override
+  void dispose() {
+    _customerNameController.dispose();
+    _customerPhoneController.dispose();
+    _discountController.dispose();
+    super.dispose();
+  }
+
+  String? _validateDiscount(double finalPrice) {
+    final text = _discountController.text.trim();
+    if (text.isEmpty) return null;
+    final discount = double.tryParse(text);
+    if (discount == null || !discount.isFinite || discount < 0) {
+      return 'Enter a valid discount amount';
+    }
+    if (discount > finalPrice) {
+      return 'Discount cannot exceed the final price';
+    }
+    return null;
   }
 
   void _loadRates() {
@@ -58,6 +91,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
   }
 
   void _addNewBillItem() {
+    if (!CloudStore.isAdmin) return;
     setState(() {
       _billItems.add(
         BillItem(
@@ -81,6 +115,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
       builder: (context) => const _BarcodeScannerDialog(),
     );
 
+    if (!mounted) return;
     if (result != null) {
       // Check if item is already scanned
       if (_scannedInventoryUids.contains(result.uid)) {
@@ -91,7 +126,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
       // Check if item is available for sale
       if (result.status != ItemStatus.inStock) {
         _showSnackBar(
-          'This item is not available for sale (Status: ${ItemStatus.getDisplayName(result.status)})',
+          '${result.sku} is unavailable for sale (${ItemStatus.getDisplayName(result.status)})',
         );
         return;
       }
@@ -128,12 +163,15 @@ class _NewBillScreenState extends State<NewBillScreen> {
           makingCharges: result.makingCharge,
           rate: rate,
           wastagePercent: wastage,
-          stoneWeightInGrams: result.stoneWeight, // Store stone weight directly in grams
+          stoneWeightInGrams:
+              result.stoneWeight, // Store stone weight directly in grams
           inventoryUid: result.uid, // Link to inventory item
         );
 
         final rateProvider = Provider.of<RateProvider>(context, listen: false);
-        billItem.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+        billItem.calculateTotal(
+          stonePricePerCarat: rateProvider.stonePricePerCarat,
+        );
         _billItems.add(billItem);
         _scannedInventoryUids.add(result.uid);
         _calculateTotal();
@@ -188,17 +226,28 @@ class _NewBillScreenState extends State<NewBillScreen> {
       _subtotal = subtotal;
       _cgstAmount = cgstAmount;
       _sgstAmount = sgstAmount;
-      _totalAmount = totalAmount;
+      _discountAmount = _validateDiscount(totalAmount) == null
+          ? double.tryParse(_discountController.text.trim()) ?? 0.0
+          : 0.0;
+      _totalAmount = totalAmount - _discountAmount;
     });
   }
 
   void _generateBill() async {
-    if (_customerNameController.text.isEmpty) {
+    if (_customerNameController.text.trim().isEmpty) {
       _showSnackBar('Please enter customer name');
       return;
     }
     if (_billItems.isEmpty) {
       _showSnackBar('Please add at least one item');
+      return;
+    }
+
+    final discountError = _validateDiscount(
+      _subtotal + _cgstAmount + _sgstAmount,
+    );
+    if (discountError != null) {
+      _showSnackBar(discountError);
       return;
     }
 
@@ -211,7 +260,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
           children: [
             CircularProgressIndicator(),
             SizedBox(width: 16),
-            Text('Generating bill...', style: GoogleFonts.lato(color: Colors.black87))
+            Text(
+              'Generating bill...',
+              style: GoogleFonts.lato(color: Colors.black87),
+            ),
           ],
         ),
       ),
@@ -226,15 +278,14 @@ class _NewBillScreenState extends State<NewBillScreen> {
         context,
         listen: false,
       );
-      final rateProvider = Provider.of<RateProvider>(
-        context,
-        listen: false,
-      );
+      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+      final customerProvider = context.read<CustomerProvider>();
 
       // Convert BillItem objects to BillItemData
       List<BillItemData> billItemsData = _billItems
           .map(
             (item) => BillItemData(
+              inventoryUid: item.inventoryUid,
               productName: item.productName,
               productType: item.productType == BillProductType.gold
                   ? ProductType.gold
@@ -255,7 +306,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
         billItems: billItemsData,
         goldRate: _goldRate,
         silverRate: _silverRate,
-        userId: 1, // Default user ID, should be from auth provider
+        userId: CloudStore.actor?.id ?? 1,
+        requestId: _requestId,
+        discountAmount: _discountAmount,
         notes: 'Generated from billing screen',
         cgstPercent: _cgstPercent,
         sgstPercent: _sgstPercent,
@@ -267,8 +320,10 @@ class _NewBillScreenState extends State<NewBillScreen> {
       Navigator.pop(context);
 
       if (invoice != null) {
+        await customerProvider.refresh();
+        if (!mounted) return;
         // Mark scanned inventory items as sold
-        for (final billItem in _billItems) {
+        for (final billItem in CloudStore.enabled ? <BillItem>[] : _billItems) {
           if (billItem.inventoryUid != null) {
             await inventoryProvider.markItemAsSold(
               uid: billItem.inventoryUid!,
@@ -277,6 +332,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
             );
           }
         }
+        if (CloudStore.enabled) await inventoryProvider.loadInventoryItems();
 
         // Generate and open PDF
         final pdfPath = await invoiceProvider.generateInvoicePdf(invoice);
@@ -291,16 +347,28 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 children: [
                   Icon(Icons.check_circle, color: Colors.green, size: 28),
                   SizedBox(width: 8),
-                  Text('Bill Generated', style: GoogleFonts.lato(color: Colors.black87))
+                  Text(
+                    'Bill Generated',
+                    style: GoogleFonts.lato(color: Colors.black87),
+                  ),
                 ],
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Invoice Number: ${invoice.invoiceNumber}', style: GoogleFonts.lato(color: Colors.black87)),
-                  Text('Customer: ${_customerNameController.text}', style: GoogleFonts.lato(color: Colors.black87)),
-                  Text('Total Items: ${_billItems.length}', style: GoogleFonts.lato(color: Colors.black87)),
+                  Text(
+                    'Invoice Number: ${invoice.invoiceNumber}',
+                    style: GoogleFonts.lato(color: Colors.black87),
+                  ),
+                  Text(
+                    'Customer: ${_customerNameController.text}',
+                    style: GoogleFonts.lato(color: Colors.black87),
+                  ),
+                  Text(
+                    'Total Items: ${_billItems.length}',
+                    style: GoogleFonts.lato(color: Colors.black87),
+                  ),
                   Text(
                     'Total Amount: ₹${NumberFormat('#,##,###.00').format(_totalAmount)}',
                     style: GoogleFonts.lato(color: Colors.black87),
@@ -347,9 +415,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.grey[800]));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.grey[800]),
+    );
   }
 
   @override
@@ -377,7 +445,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
             item.wastagePercent = item.productType == BillProductType.gold
                 ? _goldWastage
                 : _silverWastage;
-            item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+            item.calculateTotal(
+              stonePricePerCarat: rateProvider.stonePricePerCarat,
+            );
           }
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _calculateTotal();
@@ -417,7 +487,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87, // Darker text for better visibility
+                        color:
+                            Colors.black87, // Darker text for better visibility
                       ),
                     ),
                     Row(
@@ -433,11 +504,13 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
-                          onPressed: _addNewBillItem,
+                          onPressed: CloudStore.isAdmin
+                              ? _addNewBillItem
+                              : null,
                           icon: const Icon(Icons.add),
                           label: Text('Add'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFFD700),
+                            backgroundColor: const Color(0xFF1D4ED8),
                             foregroundColor: Colors.white,
                           ),
                         ),
@@ -469,11 +542,11 @@ class _NewBillScreenState extends State<NewBillScreen> {
                       ),
                       const SizedBox(width: 12),
                       ElevatedButton.icon(
-                        onPressed: _addNewBillItem,
+                        onPressed: CloudStore.isAdmin ? _addNewBillItem : null,
                         icon: const Icon(Icons.add),
                         label: Text('Add Manual Item'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFD700),
+                          backgroundColor: const Color(0xFF1D4ED8),
                           foregroundColor: Colors.white,
                         ),
                       ),
@@ -514,7 +587,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
             TextField(
               controller: _customerNameController,
               decoration: InputDecoration(
-                labelText: 'Customer Name *', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                labelText: 'Customer Name *',
+                labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -525,7 +599,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
               controller: _customerPhoneController,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: 'Phone Number', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                labelText: 'Phone Number',
+                labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -538,6 +613,26 @@ class _NewBillScreenState extends State<NewBillScreen> {
   }
 
   Widget _buildBillItemCard(BillItem item, int index) {
+    if (CloudStore.enabled &&
+        (CloudStore.isSalesman || item.inventoryUid != null)) {
+      return Card(
+        child: ListTile(
+          title: Text(item.productName),
+          subtitle: Text(
+            '${item.weight.toStringAsFixed(3)} g • ${item.purity}${item.productType == BillProductType.gold ? 'K' : '%'}\n'
+            'Rate: ₹${item.rate} • Wastage: ${item.wastagePercent}%\n'
+            'Making: ₹${item.makingCharges} • Total: ₹${item.totalAmount.toStringAsFixed(2)}\n'
+            'Prices and item details are set by admin.',
+          ),
+          isThreeLine: true,
+          trailing: IconButton(
+            tooltip: 'Remove item from bill',
+            icon: const Icon(Icons.close),
+            onPressed: () => _removeBillItem(index),
+          ),
+        ),
+      );
+    }
     return Card(
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 12),
@@ -556,7 +651,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         style: GoogleFonts.lato(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87, // Darker text for better visibility
+                          color: Colors
+                              .black87, // Darker text for better visibility
                         ),
                       ),
                       if (item.inventoryUid != null) ...[
@@ -605,7 +701,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
               key: ValueKey('productName_${item.id}'),
               initialValue: item.productName,
               decoration: InputDecoration(
-                labelText: 'Product Name', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                labelText: 'Product Name',
+                labelStyle: GoogleFonts.lato(color: Colors.black87),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -623,7 +720,8 @@ class _NewBillScreenState extends State<NewBillScreen> {
                   child: DropdownButtonFormField<BillProductType>(
                     initialValue: item.productType,
                     decoration: InputDecoration(
-                      labelText: 'Type', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                      labelText: 'Type',
+                      labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -631,15 +729,24 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     items: [
                       DropdownMenuItem(
                         value: BillProductType.gold,
-                        child: Text('Gold', style: GoogleFonts.lato(color: Colors.black87))
+                        child: Text(
+                          'Gold',
+                          style: GoogleFonts.lato(color: Colors.black87),
+                        ),
                       ),
                       DropdownMenuItem(
                         value: BillProductType.silver,
-                        child: Text('Silver', style: GoogleFonts.lato(color: Colors.black87))
+                        child: Text(
+                          'Silver',
+                          style: GoogleFonts.lato(color: Colors.black87),
+                        ),
                       ),
                     ],
                     onChanged: (value) {
-                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      final rateProvider = Provider.of<RateProvider>(
+                        context,
+                        listen: false,
+                      );
                       setState(() {
                         item.productType = value!;
                         item.rate = value == BillProductType.gold
@@ -648,7 +755,9 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         item.wastagePercent = value == BillProductType.gold
                             ? _goldWastage
                             : _silverWastage;
-                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        item.calculateTotal(
+                          stonePricePerCarat: rateProvider.stonePricePerCarat,
+                        );
                         _calculateTotal();
                       });
                     },
@@ -661,16 +770,22 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     initialValue: item.weight > 0 ? item.weight.toString() : '',
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Weight (g)', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                      labelText: 'Weight (g)',
+                      labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
-                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      final rateProvider = Provider.of<RateProvider>(
+                        context,
+                        listen: false,
+                      );
                       setState(() {
                         item.weight = double.tryParse(value) ?? 0.0;
-                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        item.calculateTotal(
+                          stonePricePerCarat: rateProvider.stonePricePerCarat,
+                        );
                         _calculateTotal();
                       });
                     },
@@ -689,20 +804,26 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     decoration: InputDecoration(
                       labelText: item.productType == BillProductType.gold
                           ? 'Purity (K)'
-                          : 'Purity (%)', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                          : 'Purity (%)',
+                      labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
-                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      final rateProvider = Provider.of<RateProvider>(
+                        context,
+                        listen: false,
+                      );
                       setState(() {
                         item.purity =
                             double.tryParse(value) ??
                             (item.productType == BillProductType.gold
                                 ? 22
                                 : 99.9);
-                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        item.calculateTotal(
+                          stonePricePerCarat: rateProvider.stonePricePerCarat,
+                        );
                         _calculateTotal();
                       });
                     },
@@ -717,16 +838,22 @@ class _NewBillScreenState extends State<NewBillScreen> {
                         : '',
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Making Charges', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                      labelText: 'Making Charges',
+                      labelStyle: GoogleFonts.lato(color: Colors.black87),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
-                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      final rateProvider = Provider.of<RateProvider>(
+                        context,
+                        listen: false,
+                      );
                       setState(() {
                         item.makingCharges = double.tryParse(value) ?? 0.0;
-                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        item.calculateTotal(
+                          stonePricePerCarat: rateProvider.stonePricePerCarat,
+                        );
                         _calculateTotal();
                       });
                     },
@@ -740,20 +867,28 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 Expanded(
                   child: TextFormField(
                     key: ValueKey('stoneWeight_${item.id}'),
-                    initialValue: item.stoneWeightInGrams > 0 ? item.stoneWeightInGrams.toString() : '',
+                    initialValue: item.stoneWeightInGrams > 0
+                        ? item.stoneWeightInGrams.toString()
+                        : '',
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Stone Weight (g)', labelStyle: GoogleFonts.lato(color: Colors.black87),
+                      labelText: 'Stone Weight (g)',
+                      labelStyle: GoogleFonts.lato(color: Colors.black87),
                       hintText: 'Enter stone weight in grams',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onChanged: (value) {
-                      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+                      final rateProvider = Provider.of<RateProvider>(
+                        context,
+                        listen: false,
+                      );
                       setState(() {
                         item.stoneWeightInGrams = double.tryParse(value) ?? 0.0;
-                        item.calculateTotal(stonePricePerCarat: rateProvider.stonePricePerCarat);
+                        item.calculateTotal(
+                          stonePricePerCarat: rateProvider.stonePricePerCarat,
+                        );
                         _calculateTotal();
                       });
                     },
@@ -807,7 +942,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
                     style: GoogleFonts.lato(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFFFFD700),
+                      color: const Color(0xFF1D4ED8),
                     ),
                   ),
                   Text(
@@ -837,7 +972,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
           borderRadius: BorderRadius.circular(16),
           gradient: AppColors.navyGradient,
           border: Border.all(
-            color: AppColors.royalGold.withOpacity(0.35),
+            color: AppColors.accentOnDark.withOpacity(0.35),
             width: 1.5,
           ),
         ),
@@ -914,23 +1049,49 @@ class _NewBillScreenState extends State<NewBillScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _discountController,
+              readOnly: !CloudStore.isAdmin,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: GoogleFonts.lato(color: Colors.black87),
+              decoration: InputDecoration(
+                labelText: 'Discount amount (₹)',
+                hintText: '0.00',
+                helperText: 'Optional — leave empty for no discount',
+                helperStyle: GoogleFonts.lato(color: Colors.white70),
+                errorText: _validateDiscount(
+                  _subtotal + _cgstAmount + _sgstAmount,
+                ),
+                errorStyle: const TextStyle(color: Colors.redAccent),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onChanged: (_) => _calculateTotal(),
+            ),
             const Divider(color: Color(0xFF334155), height: 32),
             Text(
               'Total Amount',
               style: GoogleFonts.lato(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppColors.royalGold,
+                color: AppColors.accentOnDark,
                 letterSpacing: 0.5,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               '₹${NumberFormat('#,##,###.00').format(_totalAmount)}',
+              key: const ValueKey('bill-payable-total'),
               style: GoogleFonts.playfairDisplay(
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
-                color: AppColors.royalGold,
+                color: AppColors.accentOnDark,
               ),
             ),
           ],
@@ -1000,7 +1161,7 @@ class _BarcodeScannerDialog extends StatefulWidget {
 }
 
 class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
-  MobileScannerController cameraController = MobileScannerController();
+  final cameraController = createInventoryScannerController();
   bool _isProcessing = false;
 
   @override
@@ -1009,23 +1170,14 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
     super.dispose();
   }
 
-  void _handleBarcode(BarcodeCapture capture) async {
+  Future<void> _handleSku(String sku) async {
     if (_isProcessing) return;
-
-    final List<Barcode> barcodes = capture.barcodes;
-    if (barcodes.isEmpty) return;
-
-    final String? code = barcodes.first.rawValue;
-    if (code == null) return;
 
     setState(() {
       _isProcessing = true;
     });
 
     try {
-      // The code is the SKU (barcode data)
-      final sku = code;
-
       // Fetch item from database by SKU
       final provider = Provider.of<InventoryProvider>(context, listen: false);
       final item = await provider.getItemBySku(sku);
@@ -1042,7 +1194,8 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
         });
       }
     } catch (e) {
-      _showError('Invalid barcode: $e');
+      if (!mounted) return;
+      _showError('Unable to look up this code: $e');
       setState(() {
         _isProcessing = false;
       });
@@ -1064,7 +1217,7 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
         child: Column(
           children: [
             AppBar(
-              title: const Text('Scan Barcode'),
+              title: const Text('Scan Item Code'),
               automaticallyImplyLeading: false,
               actions: [
                 IconButton(
@@ -1079,44 +1232,39 @@ class _BarcodeScannerDialogState extends State<_BarcodeScannerDialog> {
             ),
             Expanded(
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  MobileScanner(
+                  InventoryCodeScanner(
                     controller: cameraController,
-                    onDetect: _handleBarcode,
-                  ),
-                  // Scanning overlay
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 250,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white, width: 3),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Instructions
-                  Positioned(
-                    bottom: 20,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      child: const Card(
+                    onSkuDetected: _handleSku,
+                    frameSize: 180,
+                    errorBuilder: (context, error) => ColoredBox(
+                      color: Colors.black,
+                      child: Center(
                         child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            'Position the barcode within the frame',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                error.errorCode ==
+                                        MobileScannerErrorCode.permissionDenied
+                                    ? 'Camera permission is required. Enable it in your phone settings, then retry.'
+                                    : 'Unable to start the camera. Close other camera apps and retry.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: () async {
+                                  await cameraController.stop();
+                                  if (!mounted) return;
+                                  await cameraController.start();
+                                },
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry camera'),
+                              ),
+                            ],
                           ),
                         ),
                       ),

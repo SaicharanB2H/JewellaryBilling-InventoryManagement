@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../database/database_helper.dart';
 import '../models/shop_settings.dart';
 import 'package:intl/intl.dart';
+import '../services/cloud_store.dart';
 
 class RateProvider extends ChangeNotifier {
   final DatabaseHelper _databaseHelper = DatabaseHelper();
@@ -69,7 +70,10 @@ class RateProvider extends ChangeNotifier {
         _silverWastage = shopSettings.defaultWastageSilver;
         _cgstPercent = shopSettings.cgstPercent;
         _sgstPercent = shopSettings.sgstPercent;
-        // Note: stone price per carat is not stored in shop settings yet, so keeping default
+        if (CloudStore.enabled)
+          _stonePricePerCarat =
+              ((await CloudStore.settings())['stone_price_per_carat'] as num)
+                  .toDouble();
       }
     } catch (e) {
       _setError('Failed to load rates: $e');
@@ -408,6 +412,11 @@ class RateProvider extends ChangeNotifier {
     _setError(null);
 
     try {
+      if (CloudStore.enabled) {
+        await CloudStore.updateSettings({
+          'stone_price_per_carat': newStonePrice,
+        });
+      }
       _stonePricePerCarat = newStonePrice;
       notifyListeners();
       return true;

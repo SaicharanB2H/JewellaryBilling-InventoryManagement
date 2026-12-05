@@ -5,6 +5,8 @@ class Invoice {
   final String invoiceNumber;
   final int customerId;
   final int userId; // Who created the invoice
+  final String? salesmanName;
+  final String? salesmanUsername;
   final DateTime invoiceDate;
   final List<InvoiceItem> items;
   final double subtotal;
@@ -23,6 +25,8 @@ class Invoice {
     required this.invoiceNumber,
     required this.customerId,
     required this.userId,
+    this.salesmanName,
+    this.salesmanUsername,
     required this.invoiceDate,
     required this.items,
     required this.subtotal,
@@ -43,6 +47,8 @@ class Invoice {
       'invoice_number': invoiceNumber,
       'customer_id': customerId,
       'user_id': userId,
+      if (salesmanName != null) 'salesman_name': salesmanName,
+      if (salesmanUsername != null) 'salesman_username': salesmanUsername,
       'invoice_date': invoiceDate.toIso8601String(),
       'subtotal': subtotal,
       'discount_amount': discountAmount,
@@ -63,7 +69,9 @@ class Invoice {
       invoiceNumber: map['invoice_number'],
       customerId: map['customer_id'],
       userId: map['user_id'],
-      invoiceDate: DateTime.parse(map['invoice_date']),
+      salesmanName: map['salesman_name'],
+      salesmanUsername: map['salesman_username'],
+      invoiceDate: DateTime.parse(map['invoice_date']).toLocal(),
       items: items,
       subtotal: map['subtotal'].toDouble(),
       discountAmount: map['discount_amount'].toDouble(),

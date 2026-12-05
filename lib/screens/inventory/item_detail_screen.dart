@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:barcode_widget/barcode_widget.dart';
 import '../../providers/inventory_provider.dart';
 import '../../models/inventory_item.dart';
 import '../../models/inventory_transaction.dart';
+import '../../widgets/inventory_qr_code.dart';
 import 'label_preview_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -231,7 +231,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 value: 'label',
                 child: Row(
                   children: [
-                    Icon(Icons.code),
+                    Icon(Icons.qr_code),
                     SizedBox(width: 8),
                     Text('View Label'),
                   ],
@@ -254,23 +254,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Barcode Section
-            Container(
-              padding: const EdgeInsets.all(24),
-              color: Colors.white,
-              child: Center(
-                child: BarcodeWidget(
-                  barcode: Barcode.code128(),
-                  data: widget.item.sku,
-                  width: 300,
-                  height: 80,
-                  drawText: true,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(child: InventoryQrCode(sku: widget.item.sku)),
             ),
 
             // Item Details

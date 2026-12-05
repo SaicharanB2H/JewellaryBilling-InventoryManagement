@@ -4,7 +4,10 @@ import '../database/database_helper.dart';
 import '../models/product.dart';
 
 class InvoiceService {
-  final DatabaseHelper _dbHelper = DatabaseHelper();
+  InvoiceService({DatabaseHelper? databaseHelper})
+    : _dbHelper = databaseHelper ?? DatabaseHelper();
+
+  final DatabaseHelper _dbHelper;
 
   // Get all invoices
   Future<List<Invoice>> getAllInvoices() async {
@@ -30,7 +33,10 @@ class InvoiceService {
     DateTime endDate,
   ) async {
     try {
-      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(startDate, endDate);
+      return await _dbHelper.getInvoicesByDateRangeAsInvoiceObjects(
+        startDate,
+        endDate,
+      );
     } catch (e) {
       throw Exception('Failed to get invoices by date range: $e');
     }
@@ -71,6 +77,7 @@ class InvoiceService {
     required double goldRate,
     required double silverRate,
     required int userId,
+    double discountAmount = 0.0,
     double taxPercent = 3.0,
     String? notes,
     double cgstPercent = 1.5,
@@ -111,7 +118,8 @@ class InvoiceService {
         double stoneCharges = stoneWeightInCarats * stonePricePerCarat;
 
         // Calculate total: Metal Value + Wastage + Making Charges + Stone Charges
-        double itemTotal = metalValue + wastageAmount + billItem.makingCharges + stoneCharges;
+        double itemTotal =
+            metalValue + wastageAmount + billItem.makingCharges + stoneCharges;
 
         InvoiceItem invoiceItem = InvoiceItem(
           itemName: billItem.productName,
@@ -136,9 +144,17 @@ class InvoiceService {
       double cgstAmount = subtotal * (cgstPercent / 100);
       double sgstAmount = subtotal * (sgstPercent / 100);
       double taxAmount = cgstAmount + sgstAmount;
-      
+
       // Calculate total with taxes
-      double totalAmount = subtotal + taxAmount;
+      final finalPrice = subtotal + taxAmount;
+      if (!discountAmount.isFinite ||
+          discountAmount < 0 ||
+          discountAmount > finalPrice) {
+        throw ArgumentError(
+          'Discount must be between zero and the final price',
+        );
+      }
+      double totalAmount = finalPrice - discountAmount;
 
       // Create invoice
       Invoice invoice = Invoice(
@@ -148,7 +164,9 @@ class InvoiceService {
         invoiceDate: DateTime.now(),
         items: invoiceItems,
         subtotal: subtotal,
-        taxPercent: taxAmount, // Using this field to store total tax for database compatibility
+        discountAmount: discountAmount,
+        taxPercent:
+            taxAmount, // Using this field to store total tax for database compatibility
         taxAmount: taxAmount,
         totalAmount: totalAmount,
         createdAt: DateTime.now(),
@@ -164,14 +182,15 @@ class InvoiceService {
   // Find existing customer or create new one
   Future<Customer> _findOrCreateCustomer(String name, String phone) async {
     try {
+      name = name.trim();
+      phone = phone.trim();
+      if (name.isEmpty) {
+        throw ArgumentError('Customer name is required');
+      }
       // Try to find existing customer by phone
       if (phone.isNotEmpty) {
-        List<Customer> customers = await DatabaseHelper().searchCustomers(
-          phone,
-        );
-        if (customers.isNotEmpty) {
-          return customers.first;
-        }
+        final customer = await _dbHelper.getCustomerByPhone(phone);
+        if (customer != null) return customer;
       }
 
       // Create new customer
@@ -181,7 +200,7 @@ class InvoiceService {
         createdAt: DateTime.now(),
       );
 
-      int customerId = await DatabaseHelper().insertCustomer(newCustomer);
+      int customerId = await _dbHelper.insertCustomer(newCustomer);
       return newCustomer.copyWith(id: customerId);
     } catch (e) {
       throw Exception('Failed to find or create customer: $e');
@@ -191,6 +210,7 @@ class InvoiceService {
 
 // Data class for bill items from the UI
 class BillItemData {
+  final String? inventoryUid;
   final String productName;
   final ProductType productType;
   final double weight;
@@ -200,6 +220,7 @@ class BillItemData {
   final double stoneWeightInGrams;
 
   BillItemData({
+    this.inventoryUid,
     required this.productName,
     required this.productType,
     required this.weight,

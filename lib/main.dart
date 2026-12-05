@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'providers/customer_provider.dart';
 import 'providers/product_provider.dart';
@@ -15,10 +15,18 @@ import 'providers/pawn_closure_provider.dart';
 import 'providers/pawn_early_closure_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/dashboard/dashboard_screen.dart';
-import 'screens/pawn/pawn_dashboard_screen.dart';
+import 'services/cloud_store.dart';
+import 'screens/auth/cloud_auth_gate.dart';
+import 'screens/auth/salesman_home_screen.dart';
 
-void main() {
-  runApp(const JewelryShopApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://hfrehsyvndazomdfmexv.supabase.co',
+    publishableKey: 'sb_publishable_6m_PcLfWXTnttlGJjpnsPw_mXnCgEt_',
+  );
+  CloudStore.enabled = true;
+  runApp(const CloudAuthGate());
 }
 
 class JewelryShopApp extends StatelessWidget {
@@ -45,7 +53,9 @@ class JewelryShopApp extends StatelessWidget {
         title: 'JewelMitra',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: const DashboardScreen(),
+        home: CloudStore.isAdmin
+            ? const DashboardScreen()
+            : const SalesmanHomeScreen(),
       ),
     );
   }

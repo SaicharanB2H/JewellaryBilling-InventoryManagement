@@ -167,7 +167,7 @@ class _PawnDashboardScreenState extends State<PawnDashboardScreen> with WidgetsB
           borderRadius: BorderRadius.circular(16),
           gradient: AppColors.navyGradient,
           border: Border.all(
-            color: AppColors.royalGold.withOpacity(0.35),
+            color: AppColors.actionBlue.withOpacity(0.35),
             width: 1.5,
           ),
         ),

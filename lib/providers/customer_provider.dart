@@ -4,7 +4,10 @@ import '../models/models.dart';
 import '../services/customer_service.dart';
 
 class CustomerProvider with ChangeNotifier {
-  final CustomerService _customerService = CustomerService();
+  CustomerProvider({CustomerService? customerService})
+    : _customerService = customerService ?? CustomerService();
+
+  final CustomerService _customerService;
 
   List<Customer> _customers = [];
   List<Customer> _filteredCustomers = [];
@@ -25,7 +28,7 @@ class CustomerProvider with ChangeNotifier {
 
     try {
       _customers = await _customerService.getAllCustomers();
-      _filteredCustomers = List.from(_customers);
+      _applySearchFilter();
     } catch (e) {
       // Handle error
     }

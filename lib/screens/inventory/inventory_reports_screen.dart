@@ -207,7 +207,7 @@ class _InventoryReportsScreenState extends State<InventoryReportsScreen> {
                                     0.0,
                                     (sum, item) => sum + item.netWeight,
                                   ),
-                                  const Color(0xFFD4AF37),
+                                  const Color(0xFF7A4D00),
                                 ),
                               ),
                               const SizedBox(width: 12),

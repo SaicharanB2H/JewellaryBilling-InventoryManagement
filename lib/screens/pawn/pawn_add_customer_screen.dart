@@ -83,7 +83,7 @@ class _PawnAddCustomerScreenState extends State<PawnAddCustomerScreen> {
                           width: 40,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFFFFD700),
+                            color: const Color(0xFF1D4ED8),
                             border: Border.all(color: Colors.white, width: 2),
                           ),
                           child: IconButton(

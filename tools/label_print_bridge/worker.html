@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="/css/app.css">
+<script src="/vendor/JsBarcode.all.min.js"></script><script src="/vendor/qrcode.min.js"></script>
+</head><body><p id="status">Starting renderer</p>
+<script type="module">
+import { S } from '/js/state.js';
+import { renderRows, orient } from '/js/print.js';
+import { monoToBase64, monoToCanvas } from '/js/render.js';
+import { matchMedia, tsplOf, problems } from '/js/media.js';
+import { profileFor } from '/js/printers.js';
+const headers = {'Authorization': 'Bearer __WORKER_KEY__', 'Content-Type': 'application/json'};
+async function post(path, body) {
+  const response = await fetch(path, {method: 'POST', headers, body: JSON.stringify(body)});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Bridge request failed');
+  return result;
+}
+while (true) {
+  try {
+    const data = await post('/worker/next', {});
+    if (data.job) {
+      const id = data.job.id;
+      let rendered;
+      try {
+        S.settings = data.settings;
+        const label = data.label;
+        const prof = profileFor(S.settings.lastPrinter);
+        if (!prof.printer) throw new Error('Choose and save a printer in LabelPrint Studio.');
+        const m = matchMedia(label.page);
+        if (!m) throw new Error('Save a roll for this label in Studio.');
+        const issues = problems(m, prof.maxWidth || 108);
+        if (issues.length) throw new Error(issues.join('; '));
+        const cfg = {m, o: orient(label.page, m, label.page.printRotate), dpi: prof.dpi,
+          fill: 'seq', copies: 1, fitMode: label.page.fitMode || 'fit', prof};
+        const pages = [];
+        let preview;
+        for await (const row of renderRows(label, [{}], cfg)) {
+          if (row.errors.length) throw new Error(row.errors.join('; '));
+          pages.push({w: row.mono.w, h: row.mono.h, bits: monoToBase64(row.mono)});
+          preview = monoToCanvas(row.mono).toDataURL('image/png');
+        }
+        rendered = {id, pages, preview, settings: {...prof, ...tsplOf(m)}};
+      } catch (error) { rendered = {id, error: error.message}; }
+      await post('/worker/rendered', rendered);
+    }
+    document.querySelector('#status').textContent = 'Ready';
+  } catch (error) { document.querySelector('#status').textContent = error.message; }
+  await new Promise(resolve => setTimeout(resolve, 500));
+}
+</script></body></html>

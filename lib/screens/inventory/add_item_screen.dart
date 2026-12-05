@@ -5,6 +5,7 @@ import 'dart:io';
 import '../../providers/inventory_provider.dart';
 import '../../models/inventory_item.dart';
 import 'label_preview_screen.dart';
+import 'package:uuid/uuid.dart';
 
 class AddItemScreen extends StatefulWidget {
   const AddItemScreen({super.key});
@@ -14,6 +15,7 @@ class AddItemScreen extends StatefulWidget {
 }
 
 class _AddItemScreenState extends State<AddItemScreen> {
+  final String _requestId = const Uuid().v4();
   final _formKey = GlobalKey<FormState>();
   final _grossWeightController = TextEditingController();
   final _netWeightController = TextEditingController();
@@ -67,8 +69,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
     try {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
 
-      final stoneWeight = _stoneWeightController.text.isEmpty ? 0.0 : double.parse(_stoneWeightController.text);
+      final stoneWeight = _stoneWeightController.text.isEmpty
+          ? 0.0
+          : double.parse(_stoneWeightController.text);
       final item = await provider.createInventoryItem(
+        requestId: _requestId,
         category: _selectedCategory,
         material: _selectedMaterial,
         purity: _selectedPurity,
@@ -88,7 +93,8 @@ class _AddItemScreenState extends State<AddItemScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => LabelPreviewScreen(item: item),
+            builder: (context) =>
+                LabelPreviewScreen(item: item, autoPrint: true),
           ),
         );
       } else {
@@ -295,7 +301,9 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         decimal: true,
                       ),
                       validator: (value) {
-                        if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
+                        if (value != null &&
+                            value.isNotEmpty &&
+                            double.tryParse(value) == null) {
                           return 'Invalid number';
                         }
                         return null;

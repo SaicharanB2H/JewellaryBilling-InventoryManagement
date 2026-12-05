@@ -4,14 +4,14 @@ import '../models/customer.dart';
 import '../models/shop_settings.dart';
 import '../services/invoice_service.dart';
 import '../services/pdf_service.dart';
-import '../services/data_export_service.dart';
 import '../database/database_helper.dart';
+import '../services/cloud_store.dart';
+import 'package:uuid/uuid.dart';
 
 class InvoiceProvider extends ChangeNotifier {
   final InvoiceService _invoiceService = InvoiceService();
   final PdfService _pdfService = PdfService();
   final DatabaseHelper _databaseHelper = DatabaseHelper();
-  final DataExportService _exportService = DataExportService();
   final List<Invoice> _invoices = [];
   bool _isLoading = false;
   String? _error;
@@ -44,6 +44,8 @@ class InvoiceProvider extends ChangeNotifier {
     required double goldRate,
     required double silverRate,
     required int userId,
+    String? requestId,
+    double discountAmount = 0.0,
     double taxPercent = 0.0, // Default to 0 (no tax)
     String? notes,
     double cgstPercent = 1.5, // Default CGST percentage
@@ -54,6 +56,32 @@ class InvoiceProvider extends ChangeNotifier {
     _setError(null);
 
     try {
+      if (CloudStore.enabled) {
+        final invoice = await CloudStore.createSale(
+          requestId: requestId ?? const Uuid().v4(),
+          customerName: customerName,
+          customerPhone: customerPhone,
+          lines: billItems
+              .map(
+                (item) => {
+                  'inventory_uid': item.inventoryUid,
+                  'product_name': item.productName,
+                  'product_type': item.productType.name,
+                  'weight': item.weight,
+                  'purity': item.purity,
+                  'making_charges': item.makingCharges,
+                  'stone_weight': item.stoneWeightInGrams,
+                },
+              )
+              .toList(),
+          discount: discountAmount,
+          notes: notes,
+        );
+        _invoices.removeWhere((i) => i.id == invoice.id);
+        _invoices.insert(0, invoice);
+        notifyListeners();
+        return invoice;
+      }
       // Create invoice
       Invoice invoice = await _invoiceService.createInvoiceFromBillItems(
         customerName: customerName,
@@ -62,6 +90,7 @@ class InvoiceProvider extends ChangeNotifier {
         goldRate: goldRate,
         silverRate: silverRate,
         userId: userId,
+        discountAmount: discountAmount,
         taxPercent: taxPercent,
         notes: notes,
         cgstPercent: cgstPercent,
@@ -101,7 +130,8 @@ class InvoiceProvider extends ChangeNotifier {
       }
 
       // Get shop settings
-      ShopSettings? shopSettings = await _databaseHelper.getShopSettingsAsObject();
+      ShopSettings? shopSettings = await _databaseHelper
+          .getShopSettingsAsObject();
 
       // Generate and open PDF
       String filePath = await _pdfService.savePdfAndOpen(
@@ -231,6 +261,8 @@ extension InvoiceCopyWith on Invoice {
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
       customerId: customerId ?? this.customerId,
       userId: userId ?? this.userId,
+      salesmanName: salesmanName,
+      salesmanUsername: salesmanUsername,
       invoiceDate: invoiceDate ?? this.invoiceDate,
       items: items ?? this.items,
       subtotal: subtotal ?? this.subtotal,

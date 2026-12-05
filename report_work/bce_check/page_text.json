@@ -1,0 +1,1292 @@
+[
+  {
+    "page": 1,
+    "start": [
+      "1",
+      "A project report on",
+      "3D MEDICAL VOLUME",
+      "RECONSTRUCTION VIA LATENT"
+    ],
+    "end": [
+      "Vellore Institute of Technology",
+      "Chennai",
+      "October 2026"
+    ],
+    "chars": 513
+  },
+  {
+    "page": 2,
+    "start": [
+      "2",
+      "3D MEDICAL VOLUME",
+      "RECONSTRUCTION VIA LATENT",
+      "DIFFUSION"
+    ],
+    "end": [
+      "Vellore Institute of Technology",
+      "Chennai",
+      "October 2026"
+    ],
+    "chars": 492
+  },
+  {
+    "page": 3,
+    "start": [
+      "3",
+      "DECLARATION",
+      "I, Gudikandula Sai Charan Chary (23BAI1536), declare that the project report entitled",
+      "“3D Medical Volume Reconstruction Via Latent Diffusion”, submitted to Vellore"
+    ],
+    "end": [
+      "Signature of the student: ____________________",
+      "Gudikandula Sai Charan Chary",
+      "23BAI1536"
+    ],
+    "chars": 918
+  },
+  {
+    "page": 4,
+    "start": [
+      "4",
+      "SCHOOL OF COMPUTER SCIENCE AND ENGINEERING",
+      "CERTIFICATE",
+      "This is to certify that the project report entitled “3D Medical Volume Reconstruction"
+    ],
+    "end": [
+      "External examiner: ____________________",
+      "Date: ____________________",
+      "Institution seal: ____________________"
+    ],
+    "chars": 940
+  },
+  {
+    "page": 5,
+    "start": [
+      "5",
+      "ABSTRACT",
+      "This project investigates retrospective reconstruction of a dense brain MRI volume",
+      "from a sparse set of axial slices. A shared convolutional encoder extracts information"
+    ],
+    "end": [
+      "scanner acquisition-time benefit.",
+      "Keywords: sparse MRI, slice reconstruction, latent diffusion, variational autoencoder,",
+      "DDIM, acquired-slice preservation."
+    ],
+    "chars": 2116
+  },
+  {
+    "page": 6,
+    "start": [
+      "6",
+      "ACKNOWLEDGEMENT",
+      "I express my gratitude to my project guide, Dr. Sarita Singh, Assistant Professor, School",
+      "of Computer Science and Engineering, Vellore Institute of Technology, Chennai, for"
+    ],
+    "end": [
+      "evidence and the remaining limitations.",
+      "Gudikandula Sai Charan Chary",
+      "23BAI1536"
+    ],
+    "chars": 1069
+  },
+  {
+    "page": 7,
+    "start": [
+      "7",
+      "TABLE OF CONTENTS",
+      "CHAPTER 1 INTRODUCTION ......................................................................... 12",
+      "1.1 PROJECT CONTEXT ................................................................................... 12"
+    ],
+    "end": [
+      "CHAPTER 6 EXPERIMENTAL PROTOCOL ................................................... 32",
+      "6.1 RESEARCH QUESTIONS ............................................................................ 32",
+      "6.2 BUDGET AND TRAINING SETTINGS ...................................................... 32"
+    ],
+    "chars": 3709
+  },
+  {
+    "page": 8,
+    "start": [
+      "8",
+      "6.3 VALIDATION AND MODEL SELECTION ............................................... 33",
+      "6.4 METRIC DEFINITIONS ............................................................................... 34",
+      "6.5 REPRODUCIBILITY AND TIMING ........................................................... 34"
+    ],
+    "end": [
+      "A3.7 SRC EVALUATION METRICS.PY .......................................................... 76",
+      "A3.8 SRC UTILS VOLUME IO.PY .................................................................... 81",
+      "A3.9 TESTS TEST REVIEW.PY ........................................................................ 82"
+    ],
+    "chars": 3067
+  },
+  {
+    "page": 9,
+    "start": [
+      "9",
+      "LIST OF TABLES",
+      "Table 1  Abbreviations and symbols ...........................................................................11",
+      "Table 2  Project objectives and acceptance evidence .................................................13"
+    ],
+    "end": [
+      "Table 17  Evidence register.........................................................................................47",
+      "Table 18  Paired diffusion and linear metrics at stride 8 ............................................52",
+      "Table 19  Paired diffusion and linear metrics at stride 16 ..........................................52"
+    ],
+    "chars": 2051
+  },
+  {
+    "page": 10,
+    "start": [
+      "10",
+      "LIST OF FIGURES",
+      "Figure 1  Implemented conditional latent diffusion architecture ................................23",
+      "Figure 2  Reconstruction operation flow ....................................................................27"
+    ],
+    "end": [
+      "Figure 2  Reconstruction operation flow ....................................................................27",
+      "Figure 3  Missing-slice metrics with between-volume standard deviation .................38",
+      "Figure 4  Saved reconstruction montage for volume 14 at stride 8 ............................40"
+    ],
+    "chars": 427
+  },
+  {
+    "page": 11,
+    "start": [
+      "11",
+      "SYMBOLS ABBREVIATIONS AND NOMENCLATURE",
+      "Table 1  Abbreviations and symbols",
+      "Term Meaning"
+    ],
+    "end": [
+      "z and t Slice depth index and diffusion timestep",
+      "α and β Relative interpolation position and diffusion variance schedule",
+      "θ Trainable model parameters"
+    ],
+    "chars": 791
+  },
+  {
+    "page": 12,
+    "start": [
+      "12",
+      "CHAPTER 1 INTRODUCTION",
+      "1.1 PROJECT CONTEXT",
+      "The project estimates missing axial planes of a brain MRI volume from a selected set"
+    ],
+    "end": [
+      "Interpolation provides a necessary reference because it directly estimates intermediate",
+      "intensities without learned weights. It can perform strongly for neighbouring, registered",
+      "planes and is inexpensive. The learned model is justified only by demonstrated"
+    ],
+    "chars": 2290
+  },
+  {
+    "page": 13,
+    "start": [
+      "13",
+      "differences on held -out volumes and an explicit account of its failure modes.",
+      "Perceptually plausible detail can be incorrect, especially for unusual lesions or large",
+      "gaps. Visual appearance alone is therefore insufficient evidence of anatomical"
+    ],
+    "end": [
+      "correcting leakage and evaluation behaviour, exposing bounded training controls, and",
+      "attempting one fine-tuning candidate on local compute. The original source documents",
+      "and historical results were preserved."
+    ],
+    "chars": 1462
+  },
+  {
+    "page": 14,
+    "start": [
+      "14",
+      "The technical contribution of this project is the implemented combination of shared",
+      "context encoding, explicit depth and gap conditioning, latent denoising, acquired-plane",
+      "restoration and an auditable evaluation workflow. These engineering contributions"
+    ],
+    "end": [
+      "the measured results and limitations. Chapter 8 concludes the work and identifies future",
+      "studies. The appendices provide reproducible commands, detailed tables and source",
+      "listings for the critical data and reconstruction paths."
+    ],
+    "chars": 1367
+  },
+  {
+    "page": 15,
+    "start": [
+      "15",
+      "CHAPTER 2 BACKGROUND AND LITERATURE",
+      "REVIEW",
+      "2.1 MRI DATA AND SPARSE SLICE RECONSTRUCTION"
+    ],
+    "end": [
+      "training.",
+      "In this implementation, the custom medical autoencoder compresses a 240 by 240",
+      "single-channel plane into four 30 by 30 latent channels. The frozen decoder determines"
+    ],
+    "chars": 2094
+  },
+  {
+    "page": 16,
+    "start": [
+      "16",
+      "which structures the diffusion model can reproduce. If the autoencoder loses a fine",
+      "boundary, improving the denoiser alone cannot guarantee its recovery. Keeping the",
+      "VAE frozen also separates the bounded experiment from a full retraining study, but"
+    ],
+    "end": [
+      "image or text weights.",
+      "Ronneberger et al. (2015) described U-Net's contracting and expanding paths with skip",
+      "connections for biomedical image segmentation. Here a related encoder -decoder"
+    ],
+    "chars": 2211
+  },
+  {
+    "page": 17,
+    "start": [
+      "17",
+      "topology predicts latent noise rather than class labels. Calling the network a U -Net",
+      "therefore does not imply that the project implements a segmentation system. No",
+      "segmentation model was trained or evaluated in the reported experiment."
+    ],
+    "end": [
+      "Noise-prediction",
+      "diffusion",
+      "Latent noise MSE training"
+    ],
+    "chars": 2024
+  },
+  {
+    "page": 18,
+    "start": [
+      "18",
+      "Work Relevant concept Project relationship",
+      "Song et al. 2021 DDIM sampling",
+      "25 and 50 steps; zero"
+    ],
+    "end": [
+      "established by the saved local experiments described in Chapters 6 and 7. Evaluation",
+      "integrity, geometry provenance and clinical validation remain separate requirements,",
+      "even when the model architecture follows established research."
+    ],
+    "chars": 827
+  },
+  {
+    "page": 19,
+    "start": [
+      "19",
+      "CHAPTER 3 REQUIREMENTS AND DATA ANALYSIS",
+      "3.1 DATA ORGANISATION",
+      "The local collection contains 57,195 slice files, grouped into 369 complete volumes."
+    ],
+    "end": [
+      "Training validation test",
+      "volumes",
+      "258 / 55 / 56, split seed 42"
+    ],
+    "chars": 1633
+  },
+  {
+    "page": 20,
+    "start": [
+      "20",
+      "Item Recorded value",
+      "Fixed validation volume",
+      "IDs"
+    ],
+    "end": [
+      "acquisition pattern, but is insufficient to describe a genuinely supplied irregular pattern.",
+      "Model creation must follow a single configuration -aware factory. Required model",
+      "states must be present and compatible with the constructed modules. Missing"
+    ],
+    "chars": 1935
+  },
+  {
+    "page": 21,
+    "start": [
+      "21",
+      "checkpoints must cause an explicit failure rather than allowing random initial weights",
+      "to produce plausible -looking outputs. Raw and averaged weights must be selected",
+      "deliberately and unavailable averaged states must be reported."
+    ],
+    "end": [
+      "environment is D: \\Kaggle competetion \\torch_env. CPU operation is exposed by the",
+      "software but was not  benchmarked. The review and report use existing local records;",
+      "the report creation does not add another training run."
+    ],
+    "chars": 1579
+  },
+  {
+    "page": 22,
+    "start": [
+      "22",
+      "3.6 ACQUISITION PATTERNS",
+      "Table 6  Boundary-inclusive acquisition at depth 155",
+      "Stride Acquired planes Missing planes"
+    ],
+    "end": [
+      "on it. Consequently, a stride 16 pattern is not exactly one sixteenth of 155 planes. The",
+      "final gap may differ from the interior gaps. Counting actual acquired planes is more",
+      "accurate than calling the simulation a sixteen-fold scanner acceleration."
+    ],
+    "chars": 507
+  },
+  {
+    "page": 23,
+    "start": [
+      "23",
+      "CHAPTER 4 SYSTEM DESIGN AND METHODOLOGY",
+      "4.1 ARCHITECTURE OVERVIEW",
+      "Figure 1  Implemented conditional latent diffusion architecture"
+    ],
+    "end": [
+      "𝐼norm = 2 ·",
+      "clip(𝐼,𝑣min,𝑣max)−𝑣min",
+      "𝑣max−𝑣min+𝜀 − 1  (4.2)"
+    ],
+    "chars": 1095
+  },
+  {
+    "page": 24,
+    "start": [
+      "24",
+      "The lower and upper bounds are the 0.5th and 99.5th percentiles of foreground values",
+      "in acquired slices only. Foreground is defined by values greater than the small epsilon",
+      "threshold. The threshold is one ten-millionth. When the acquired foreground is absent,"
+    ],
+    "end": [
+      "16   (4.4)",
+      "The three coordinate inputs are relative position α, global normalised depth d and gap",
+      "g. The code uses deterministic sinusoidal Fourier features and learned projections, not"
+    ],
+    "chars": 2236
+  },
+  {
+    "page": 25,
+    "start": [
+      "25",
+      "random Fourier features. Each coordinate produces a 64-dimensional embedding; their",
+      "concatenation is projected from 192 to 256 dimensions. In the worked example of depth",
+      "12 bounded by indices 8 and 16, the relative position and normalised gap are both one"
+    ],
+    "end": [
+      "horizontal and vertical differences. The best VAE checkpoint is stored at epoch 13 with",
+      "validation objective 0.0891816. This scalar is a training objective, not PSNR. During",
+      "the review experiment the VAE is frozen and receives no parameter updates."
+    ],
+    "chars": 1606
+  },
+  {
+    "page": 26,
+    "start": [
+      "26",
+      "4.6 CONDITIONAL LATENT DENOISING",
+      "𝑧𝑡 = √𝛼̅𝑡 · 𝑧0 + √1 − 𝛼̅𝑡 · 𝜀  (4.7)",
+      "In Equation 4.7 the barred alpha at timestep t denotes cumulative retained signal from"
+    ],
+    "end": [
+      "but did not produce the best validation score in this bounded comparison. More steps",
+      "are therefore not assumed to improve this checkpoint. The initial random latent and the",
+      "exact sequence of missing-slice batches are part of reproducibility."
+    ],
+    "chars": 1889
+  },
+  {
+    "page": 27,
+    "start": [
+      "27",
+      "4.8 ASSEMBLY AND PROCESS FLOW",
+      "Figure 2  Reconstruction operation flow",
+      "The process diagram is reused unchanged. Optional Gaussian smoothing is applied"
+    ],
+    "end": [
+      "invariant. Smoothing can reduce depth discontinuity, but does not establish consistent",
+      "anatomy or a calibrated uncertainty estimate. Export and metrics are separate steps;",
+      "metrics require withheld ground truth."
+    ],
+    "chars": 545
+  },
+  {
+    "page": 28,
+    "start": [
+      "28",
+      "CHAPTER 5 IMPLEMENTATION AND RELIABILITY",
+      "REVIEW",
+      "5.1 SOFTWARE ORGANISATION"
+    ],
+    "end": [
+      "caps, while architecture, schedule and supported optimiser settings come from",
+      "configuration. Unsupported model backbones, prediction types or conditioning modes",
+      "fail explicitly."
+    ],
+    "chars": 1458
+  },
+  {
+    "page": 29,
+    "start": [
+      "29",
+      "5.2 CORRECTED PREPROCESSING AND TARGET SAMPLING",
+      "The original evaluation could derive normalisation from dense information or use",
+      "inconsistent statistics for different roles. The reviewed path caches acquired -only"
+    ],
+    "end": [
+      "approximate equality. This is stronger than an acquired -plane PSNR threshold and",
+      "avoids obscuring small changes. It does not constrain the anatomical correctness of",
+      "generated planes between acquired depths."
+    ],
+    "chars": 2108
+  },
+  {
+    "page": 30,
+    "start": [
+      "30",
+      "5.4 CHECKPOINTS RESUME AND EMA",
+      "The original best diffusion checkpoint is stored at epoch 48 with noise -validation",
+      "objective 0.1177198. Required named states are loaded strictly. A missing or shape -"
+    ],
+    "end": [
+      "interpolation. The old method name and class name remain compatibility aliases, with",
+      "documentation that they do not implement a B -spline. This correction changes how a",
+      "comparison is described, not the historical numerical output."
+    ],
+    "chars": 2181
+  },
+  {
+    "page": 31,
+    "start": [
+      "31",
+      "Single-channel NIfTI output is ordered height, width and depth. Multiple -channel",
+      "output adds channels as a fourth axis. HDF5 output preserves the reconstruction's depth,",
+      "channels, height and width order. Tests checked one -channel and four -channel array"
+    ],
+    "end": [
+      "validation. The appendices reproduce the critical source paths so that an examiner ca n",
+      "inspect how these invariants are implemented. The available test evidence covers",
+      "focused behaviours and end-to-end operation in the recorded environment."
+    ],
+    "chars": 1610
+  },
+  {
+    "page": 32,
+    "start": [
+      "32",
+      "CHAPTER 6 EXPERIMENTAL PROTOCOL",
+      "6.1 RESEARCH QUESTIONS",
+      "The experiment asks whether a corrected conditional diffusion reference is competitive"
+    ],
+    "end": [
+      "Table 11  Completed fine-tuning settings",
+      "Setting Value",
+      "Initialisation Existing best diffusion checkpoint"
+    ],
+    "chars": 1494
+  },
+  {
+    "page": 33,
+    "start": [
+      "33",
+      "Setting Value",
+      "Updated components Context encoder and U-Net",
+      "Frozen component Existing best VAE"
+    ],
+    "end": [
+      "slice SSIM relative to the best corrected reference setting. This rule was chosen before",
+      "final test comparison. It avoids replacing the reference merely because one metric or",
+      "one stride improves."
+    ],
+    "chars": 1225
+  },
+  {
+    "page": 34,
+    "start": [
+      "34",
+      "The rule does not guarantee improvement on each individual volume or each stride.",
+      "Averaging the two strides assigns equal weight to their mean per -volume metrics,",
+      "despite different missing-plane counts. A larger study could introduce lesion -specific"
+    ],
+    "end": [
+      "manifests record device, precision, settings, checkpoint hashes and elapsed stage times.",
+      "A repeated local run with the final reviewed source yielded maximum absolute",
+      "difference zero for the checked volume."
+    ],
+    "chars": 1980
+  },
+  {
+    "page": 35,
+    "start": [
+      "35",
+      "Diffusion row timings cover generation with CUDA synchronisation and exclude",
+      "smoothing and metric calculation. Baseline timings include interpolation and metrics.",
+      "They are not equal -work timing measurements. Stage manifests provide broader"
+    ],
+    "end": [
+      "completion.json and a resumable latest.pt. Original checkpoints and historical result",
+      "files were not overwritten. Appendix 1 gives commands and identities for inspecting",
+      "and reproducing the work."
+    ],
+    "chars": 1217
+  },
+  {
+    "page": 36,
+    "start": [
+      "36",
+      "CHAPTER 7 RESULTS AND DISCUSSION",
+      "7.1 VALIDATION GRID",
+      "Table 12  Validation means over five volumes and two strides"
+    ],
+    "end": [
+      "Fine-tuned raw 50 True 25.9668 0.88835",
+      "The corrected reference's best setting is raw weights, 25 steps and smoothing enabled,",
+      "with mean missing-slice PSNR 26.1862 dB and SSIM 0.89114. The best candidate by"
+    ],
+    "chars": 976
+  },
+  {
+    "page": 37,
+    "start": [
+      "37",
+      "PSNR uses EMA weights, 25 steps and smoothing, with PSNR 26.1643 dB and SSIM",
+      "0.88992. The candidate is lower on both means and therefore fails the eligibility rule.",
+      "Smoothing improved both validation metrics for every evaluated setting in this grid."
+    ],
+    "end": [
+      "16 smoothed linear 24.550 ± 1.242 0.8752 ± 0.0123",
+      "16 cubic 23.841 ± 1.430 0.8586 ± 0.0140",
+      "16 nearest 23.389 ± 1.230 0.8805 ± 0.0115"
+    ],
+    "chars": 1386
+  },
+  {
+    "page": 38,
+    "start": [
+      "38",
+      "Figure 3  Missing-slice metrics with between-volume standard deviation",
+      "Diffusion achieved mean PSNR 28.037 dB at stride 8 and 25.071 dB at stride 16. Linear",
+      "interpolation achieved 27.628 dB and 24.550 dB respectively. The corresponding"
+    ],
+    "end": [
+      "21 30.430 0.9298 6.72",
+      "22 28.377 0.9087 7.11",
+      "35 24.221 0.8851 6.42"
+    ],
+    "chars": 1371
+  },
+  {
+    "page": 39,
+    "start": [
+      "39",
+      "Volume PSNR dB SSIM Generation s",
+      "49 29.068 0.9033 8.25",
+      "50 27.733 0.9022 8.22"
+    ],
+    "end": [
+      "The reported standard deviations describe variability among the ten local benchmark",
+      "volumes. They are not confidence intervals and do not measure variability across",
+      "repeated training seeds. Per -volume values are provided so that a reader can inspect"
+    ],
+    "chars": 764
+  },
+  {
+    "page": 40,
+    "start": [
+      "40",
+      "heterogeneity rather than relying only on a pooled headline number. No statistical",
+      "significance claim is made.",
+      "7.4 QUALITATIVE EXAMPLE"
+    ],
+    "end": [
+      "Stride Reference diffusion s Selected diffusion s Linear s",
+      "8 7.65 7.93 0.15",
+      "16 7.29 8.40 0.15"
+    ],
+    "chars": 830
+  },
+  {
+    "page": 41,
+    "start": [
+      "41",
+      "These timings are included for transparency. Diffusion measures generation; linear",
+      "measures interpolation plus metrics. Consequently the table does not support a fair",
+      "numerical speedup ratio. Model loading, preprocessing, export and clinical workflow"
+    ],
+    "end": [
+      "evaluation requires a provenance step before metric implementation.",
+      "Third, the model generates planes using two dimensional processing and context.",
+      "Gaussian smoothing and exact acquired restoration can improve continuity of"
+    ],
+    "chars": 2230
+  },
+  {
+    "page": 42,
+    "start": [
+      "42",
+      "intensities, but they do not enforce a physical three dimensional anatomical model. A",
+      "missing small lesion cannot be guaranteed to reappear from bounding observations.",
+      "Fourth, physical geometry is absent from the converted data. Exports carry unknown"
+    ],
+    "end": [
+      "preprocessing and claims from proposal slides cannot be combined with the corrected",
+      "benchmark. No clinical benefit, scan -time reduction or patentability conclusion is",
+      "inferred."
+    ],
+    "chars": 901
+  },
+  {
+    "page": 43,
+    "start": [
+      "43",
+      "CHAPTER 8 CONCLUSION AND FUTURE WORK",
+      "8.1 CONCLUSION",
+      "The project delivers a working research pipeline for reconstructing missing brain MRI"
+    ],
+    "end": [
+      "predeclared validation criteria and matched compute. VAE adaptation should be",
+      "investigated separately from denoiser adaptation because it changes the latent",
+      "representation and invalidates direct checkpoint compatibility. Each ablation should"
+    ],
+    "chars": 2280
+  },
+  {
+    "page": 44,
+    "start": [
+      "44",
+      "record both improvement and degradation, including acquired -plane fidelity and",
+      "regional errors.",
+      "Three dimensional or neighbouring -plane consistency objectives could be studied to"
+    ],
+    "end": [
+      "proposed u ses. The appendices below provide exact module identities, experiment",
+      "controls and selected source listings so that future work can proceed from the measured",
+      "reference without overwriting historical evidence."
+    ],
+    "chars": 1392
+  },
+  {
+    "page": 45,
+    "start": [
+      "45",
+      "REFERENCES",
+      "Bubeck, N., Shit, S., Chen, C., Zhao, C., Guo, P., Yang, D., Zitzlsberger, G., Xu, D.,",
+      "Kainz, B., Rueckert, D., & Pan, J. (2025). Latent interpolation learning using"
+    ],
+    "end": [
+      "Song, J., Meng, C., & Ermon, S. (2021). Denoising diffusion implicit models.",
+      "International Conference on Learning Representations.",
+      "https://arxiv.org/abs/2010.02502"
+    ],
+    "chars": 1796
+  },
+  {
+    "page": 46,
+    "start": [
+      "46",
+      "APPENDIX 1 REPRODUCTION AND EVIDENCE",
+      "REGISTER",
+      "A1.1 LOCAL ENVIRONMENT AND COMMANDS"
+    ],
+    "end": [
+      "& $projectPython scripts/finetune_diffusion.py --resume",
+      "experiments/review/new_run/latest.pt --strides 4 8 16 --seed 42 --max-steps 6000 --",
+      "time-limit-minutes 30 --output-dir experiments/review/new_run"
+    ],
+    "chars": 1438
+  },
+  {
+    "page": 47,
+    "start": [
+      "47",
+      "Command 7",
+      "& $projectPython -m pytest tests -q",
+      "Command 8"
+    ],
+    "end": [
+      "Per-volume reference and baseline",
+      "metrics",
+      "results/review/test_selected.csv Selected-model metrics"
+    ],
+    "chars": 1115
+  },
+  {
+    "page": 48,
+    "start": [
+      "48",
+      "File or directory Evidence role",
+      "results/review/validation_reference.csv Reference setting grid",
+      "results/review/validation_candidate.csv Candidate setting grid"
+    ],
+    "end": [
+      "project:",
+      "name: \"brats_sparse_to_dense_diffusion\"",
+      "seed: 42"
+    ],
+    "chars": 1295
+  },
+  {
+    "page": 49,
+    "start": [
+      "49",
+      "device: \"cuda\" # \"cuda\" or \"cpu\"",
+      "output_dir: \"./experiments\"",
+      "# Dataset Configuration"
+    ],
+    "end": [
+      "default_stride: 4 # Keep every K-th slice (e.g. 2, 4, 8, 16)",
+      "eval_strides: [2, 4, 8, 16] # Strides for comprehensive evaluation",
+      "context_window: 1 # Number of adjacent acquired slices above/below (default: 1 on"
+    ],
+    "chars": 1015
+  },
+  {
+    "page": 50,
+    "start": [
+      "50",
+      "each side)",
+      "normalize_depth: true",
+      "# Logging & Checkpointing"
+    ],
+    "end": [
+      "num_context_tokens: 16",
+      "# Conditional Denoising U-Net (operates on 30x30 VAE latents)",
+      "unet:"
+    ],
+    "chars": 937
+  },
+  {
+    "page": 51,
+    "start": [
+      "51",
+      "in_channels: 4 # Latent channels from VAE",
+      "out_channels: 4",
+      "base_channels: 64"
+    ],
+    "end": [
+      "ema_decay: 0.999",
+      "checkpoint_dir: \"./experiments/checkpoints/diffusion\"",
+      "vae_checkpoint: \"./experiments/checkpoints/vae/best_model.pt\""
+    ],
+    "chars": 1103
+  },
+  {
+    "page": 52,
+    "start": [
+      "52",
+      "APPENDIX 2 PAIRED BASELINE RECORDS",
+      "These tables reproduce the corrected reference and linear-interpolation values for every",
+      "test volume and stride. They use missing planes only. The selected diffusion values"
+    ],
+    "end": [
+      "14 26.151 26.126 0.8847 0.8783",
+      "21 24.384 23.824 0.8904 0.8846",
+      "22 24.625 24.380 0.8802 0.8726"
+    ],
+    "chars": 1040
+  },
+  {
+    "page": 53,
+    "start": [
+      "53",
+      "Volume",
+      "Diffusion",
+      "PSNR"
+    ],
+    "end": [
+      "53 25.114 24.529 0.8718 0.8628",
+      "55 27.325 26.823 0.9019 0.8941",
+      "59 24.842 23.879 0.8818 0.8745"
+    ],
+    "chars": 301
+  },
+  {
+    "page": 54,
+    "start": [
+      "54",
+      "APPENDIX 3 CRITICAL SOURCE LISTINGS",
+      "The following modules are reproduced from the reviewed repository for inspection of",
+      "the executed reconstruction, scheduling, data validation, metric and export paths. Line"
+    ],
+    "end": [
+      "018      _, stats = normalizer.normalize(volume[acquired])",
+      "019      normalized, _ = normalizer.normalize(volume, stats=stats)",
+      "020      return normalized, stats"
+    ],
+    "chars": 1745
+  },
+  {
+    "page": 55,
+    "start": [
+      "55",
+      "A3.2 SRC DATA SPARSIFIER.PY",
+      "Source: src/data/sparsifier.py",
+      "SHA-256:"
+    ],
+    "end": [
+      "027          if not isinstance(D, int) or D < 1 or not isinstance(s, int) or s < 1:",
+      "028              raise ValueError(\"Stride and depth must be positive integers\")",
+      "029          indices = list(range(0, D, s))"
+    ],
+    "chars": 1549
+  },
+  {
+    "page": 56,
+    "start": [
+      "56",
+      "030          if (D - 1) not in indices:",
+      "031              indices.append(D - 1)",
+      "032          indices = sorted(list(set(indices)))"
+    ],
+    "end": [
+      "060          if not acquired_indices:",
+      "061              raise ValueError('Acquired indices must not be empty')",
+      "062          lower_candidates = [idx for idx in acquired_indices if idx <= target_z]"
+    ],
+    "chars": 1714
+  },
+  {
+    "page": 57,
+    "start": [
+      "57",
+      "063          upper_candidates = [idx for idx in acquired_indices if idx >= target_z]",
+      "065          prev_z = max(lower_candidates) if lower_candidates else",
+      "acquired_indices[0]"
+    ],
+    "end": [
+      "096          - acquired_indices",
+      "097          - missing_indices",
+      "098          \"\"\""
+    ],
+    "chars": 1437
+  },
+  {
+    "page": 58,
+    "start": [
+      "58",
+      "099          s = self.stride if stride is None else stride",
+      "100          is_tensor = isinstance(volume, torch.Tensor)",
+      "101          # Explicit depth-first convention avoids ambiguous modality/depth axes."
+    ],
+    "end": [
+      "Source: src/data/transforms.py",
+      "SHA-256:",
+      "8a11895eb16bcf0c4f581ef1a92f7d3ceb2f3d7e604a68b2eddd50d017f9e04e"
+    ],
+    "chars": 1458
+  },
+  {
+    "page": 59,
+    "start": [
+      "59",
+      "001  \"\"\"",
+      "002  Intensity Normalization and Spatial Transforms for Medical MRI Slices.",
+      "003  \"\"\""
+    ],
+    "end": [
+      "034          \"\"\"",
+      "035          is_tensor = isinstance(img, torch.Tensor)",
+      "036          if is_tensor:"
+    ],
+    "chars": 1375
+  },
+  {
+    "page": 60,
+    "start": [
+      "60",
+      "037              arr = img.detach().cpu().numpy()",
+      "038          else:",
+      "039              arr = np.copy(img)"
+    ],
+    "end": [
+      "070          return res, (vmin, vmax)",
+      "072      def denormalize(",
+      "073          self,"
+    ],
+    "chars": 1531
+  },
+  {
+    "page": 61,
+    "start": [
+      "61",
+      "074          norm_img: Union[np.ndarray, torch.Tensor],",
+      "075          stats: Tuple[float, float],",
+      "076      ) -> Union[np.ndarray, torch.Tensor]:"
+    ],
+    "end": [
+      "107          self.p_flip_v = p_flip_v",
+      "109      def __call__(",
+      "110          self,"
+    ],
+    "chars": 1398
+  },
+  {
+    "page": 62,
+    "start": [
+      "62",
+      "111          *images: Union[np.ndarray, torch.Tensor]",
+      "112      ) -> Tuple[Union[np.ndarray, torch.Tensor], ...]:",
+      "113          do_h = np.random.rand() < self.p_flip_h"
+    ],
+    "end": [
+      "008  from src.models.vae import MedicalAutoencoderKL",
+      "009  from src.models.slice_encoder import SharedSliceEncoder",
+      "010  from src.models.unet_diffusion import ConditionalUNet2D"
+    ],
+    "chars": 1342
+  },
+  {
+    "page": 63,
+    "start": [
+      "63",
+      "011  from src.models.scheduler import DiffusionNoiseScheduler",
+      "012  from src.models.pipeline import SparseToDenseDiffusionPipeline",
+      "014  ROOT = Path(__file__).resolve().parents[2]"
+    ],
+    "end": [
+      "042      if not isinstance(state, dict) or 'models' not in state:",
+      "043          raise ValueError(f'Checkpoint must contain named model states: {p}')",
+      "044      return state"
+    ],
+    "chars": 1600
+  },
+  {
+    "page": 64,
+    "start": [
+      "64",
+      "046  def build_pipeline(vae_checkpoint, diffusion_checkpoint=None, device=None,",
+      "weights='raw', configs=None):",
+      "047      default, vc, dc = read_configs() if configs is None else configs"
+    ],
+    "end": [
+      "068          raise ValueError('The shared encoder requires an eightfold VAE spatial",
+      "reduction')",
+      "069      vae = MedicalAutoencoderKL(in_channels=channels, out_channels=channels,"
+    ],
+    "chars": 2103
+  },
+  {
+    "page": 65,
+    "start": [
+      "65",
+      "070          latent_channels=vm['latent_channels'], base_channels=vm['base_channels'],",
+      "071          channel_multipliers=vm['channel_multipliers'],",
+      "num_res_blocks=vm['num_res_blocks'],"
+    ],
+    "end": [
+      "091              if 'ema' not in ds or set(ds['ema']) != set(dict(unet.named_parameters())):",
+      "092                  raise ValueError('Compatible EMA weights unavailable')",
+      "093              current = unet.state_dict()"
+    ],
+    "chars": 1953
+  },
+  {
+    "page": 66,
+    "start": [
+      "66",
+      "094              current.update(ds['ema'])",
+      "095              unet.load_state_dict(current, strict=True)",
+      "096              if 'ema_encoder' in ds:"
+    ],
+    "end": [
+      "006  import numpy as np",
+      "007  import torch",
+      "008  import torch.nn as nn"
+    ],
+    "chars": 1662
+  },
+  {
+    "page": 67,
+    "start": [
+      "67",
+      "009  import scipy.ndimage",
+      "010  from tqdm import tqdm",
+      "012  from src.models.slice_encoder import SharedSliceEncoder"
+    ],
+    "end": [
+      "044          self,",
+      "045          prev_slices: torch.Tensor,",
+      "046          next_slices: torch.Tensor,"
+    ],
+    "chars": 1351
+  },
+  {
+    "page": 68,
+    "start": [
+      "68",
+      "047          normalized_zs: torch.Tensor,",
+      "048          alphas: torch.Tensor,",
+      "049          gap_dists: torch.Tensor,"
+    ],
+    "end": [
+      "072              prev_slices, next_slices, normalized_zs, alphas, gap_dists",
+      "073          )",
+      "075          # 2. Initialize latent noise z_T ~ N(0, I) of shape (B, 4, 30, 30)"
+    ],
+    "chars": 1919
+  },
+  {
+    "page": 69,
+    "start": [
+      "69",
+      "076          latent_shape = (B, self.unet.in_channels, *spatial_context.shape[-2:])",
+      "077          z_t = torch.randn(latent_shape, device=device, generator=generator)",
+      "079          # 3. Fast DDIM Reverse Diffusion Loop"
+    ],
+    "end": [
+      "112          apply_smoothing: bool = True,",
+      "113          generator: Optional[torch.Generator] = None,",
+      "114          eta: Optional[float] = None,"
+    ],
+    "chars": 1672
+  },
+  {
+    "page": 70,
+    "start": [
+      "70",
+      "115      ) -> torch.Tensor:",
+      "116          \"\"\"",
+      "117          Takes a sparse 3D volume, reconstructs all missing slices,"
+    ],
+    "end": [
+      "144          # Collect metadata for all missing slices",
+      "145          missing_contexts = []",
+      "146          for target_z in missing_indices:"
+    ],
+    "chars": 1814
+  },
+  {
+    "page": 71,
+    "start": [
+      "71",
+      "147              ctx = sparsifier.get_context_for_slice(target_z, acquired_indices,",
+      "total_slices)",
+      "148              missing_contexts.append(ctx)"
+    ],
+    "end": [
+      "176                  target_z = c[\"target_z\"]",
+      "177                  dense_vol[target_z] = gen_slices[i]",
+      "179          # Optional inter-slice boundary smoothing"
+    ],
+    "chars": 1707
+  },
+  {
+    "page": 72,
+    "start": [
+      "72",
+      "180          if apply_smoothing:",
+      "181              # Apply subtle 1D filter along z-axis to missing slices to smooth",
+      "boundary transitions"
+    ],
+    "end": [
+      "017      alphas_cumprod = torch.cos(((x / timesteps) + s) / (1 + s) * math.pi * 0.5) ** 2",
+      "018      alphas_cumprod = alphas_cumprod / alphas_cumprod[0]",
+      "019      betas = 1 - (alphas_cumprod[1:] / alphas_cumprod[:-1])"
+    ],
+    "chars": 1444
+  },
+  {
+    "page": 73,
+    "start": [
+      "73",
+      "020      return torch.clip(betas, 0.0001, 0.9999)",
+      "023  def linear_beta_schedule(timesteps: int, beta_start: float = 0.0001, beta_end:",
+      "float = 0.02) -> torch.Tensor:"
+    ],
+    "end": [
+      "052              betas = linear_beta_schedule(num_train_timesteps, beta_start, beta_end)",
+      "054          alphas = 1.0 - betas",
+      "055          alphas_cumprod = torch.cumprod(alphas, dim=0)"
+    ],
+    "chars": 1476
+  },
+  {
+    "page": 74,
+    "start": [
+      "74",
+      "056          alphas_cumprod_prev = torch.cat([torch.tensor([1.0]), alphas_cumprod[:-",
+      "1]])",
+      "058          # Register buffers"
+    ],
+    "end": [
+      "083          \"\"\"",
+      "084          # Ensure timesteps is on the same device and buffer is indexed properly",
+      "085          sqrt_alpha_prod = self.sqrt_alphas_cumprod[timesteps].view(-1, 1, 1, 1)"
+    ],
+    "chars": 1671
+  },
+  {
+    "page": 75,
+    "start": [
+      "75",
+      "086          sqrt_one_minus_alpha_prod =",
+      "self.sqrt_one_minus_alphas_cumprod[timesteps].view(-1, 1, 1, 1)",
+      "088          return sqrt_alpha_prod * original_samples + sqrt_one_minus_alpha_prod *"
+    ],
+    "end": [
+      "117          pred_sample_direction = torch.sqrt(torch.clamp(1.0 - alpha_prod_t_prev -",
+      "std_dev_t ** 2, min=0.0)) * model_output",
+      "119          # 4. Compute x_{t-1}"
+    ],
+    "chars": 1625
+  },
+  {
+    "page": 76,
+    "start": [
+      "76",
+      "120          prev_sample = torch.sqrt(alpha_prod_t_prev) * pred_original_sample +",
+      "pred_sample_direction",
+      "122          if eta > 0.0:"
+    ],
+    "end": [
+      "006  import numpy as np",
+      "007  import torch",
+      "008  import torch.nn.functional as F"
+    ],
+    "chars": 1479
+  },
+  {
+    "page": 77,
+    "start": [
+      "77",
+      "011  def calculate_mse(pred: torch.Tensor, target: torch.Tensor, mask:",
+      "Optional[torch.Tensor] = None) -> float:",
+      "012      \"\"\"Mean Squared Error.\"\"\""
+    ],
+    "end": [
+      "042      if mse <= eps:",
+      "043          return 100.0",
+      "044      return float(10.0 * np.log10((data_range ** 2) / mse))"
+    ],
+    "chars": 1307
+  },
+  {
+    "page": 78,
+    "start": [
+      "78",
+      "047  def _gaussian_window_2d(window_size: int = 11, sigma: float = 1.5) ->",
+      "torch.Tensor:",
+      "048      coords = torch.arange(window_size, dtype=torch.float32) - (window_size - 1)"
+    ],
+    "end": [
+      "077          pred_flat = pred.reshape(N * C, 1, H, W)",
+      "078          target_flat = target.reshape(N * C, 1, H, W)",
+      "079      else:"
+    ],
+    "chars": 1458
+  },
+  {
+    "page": 79,
+    "start": [
+      "79",
+      "080          pred_flat = pred",
+      "081          target_flat = target",
+      "083      device = pred.device"
+    ],
+    "end": [
+      "113      smooth: float = 1e-5,",
+      "114  ) -> float:",
+      "115      \"\"\""
+    ],
+    "chars": 1316
+  },
+  {
+    "page": 80,
+    "start": [
+      "80",
+      "116      Dice Similarity Coefficient for binary segmentation masks.",
+      "117      \"\"\"",
+      "118      pred_bin = (pred_mask > 0.5).float()"
+    ],
+    "end": [
+      "152          \"ssim_full\": full_ssim,",
+      "153          \"mae_full\": full_mae,",
+      "154          \"mse_full\": full_mse,"
+    ],
+    "chars": 1451
+  },
+  {
+    "page": 81,
+    "start": [
+      "81",
+      "155      }",
+      "157      # Metrics specifically on synthesized / missing slices (crucial for evaluating",
+      "interpolation quality)"
+    ],
+    "end": [
+      "013      p.parent.mkdir(parents=True, exist_ok=True)",
+      "014      info = dict(metadata or {})",
+      "015      info.update({'input_axes': 'D,C,H,W', 'intensity_space': 'normalized [-1,1]',"
+    ],
+    "chars": 1529
+  },
+  {
+    "page": 82,
+    "start": [
+      "82",
+      "016          'geometry': 'provided affine' if affine is not None else 'unknown; identity",
+      "affine uses voxel indices, not verified patient coordinates'})",
+      "017      if p.name.endswith(('.nii', '.nii.gz')):"
+    ],
+    "end": [
+      "001  \"\"\"Regression tests for the substantive review corrections.\"\"\"",
+      "002  import types",
+      "003  import numpy as np"
+    ],
+    "chars": 1592
+  },
+  {
+    "page": 83,
+    "start": [
+      "83",
+      "004  import torch",
+      "005  import pytest",
+      "006  import h5py"
+    ],
+    "end": [
+      "033      assert sample['stats_max'] < 10",
+      "034      assert sample['prev'].shape == (1,8,8)",
+      "036  def fake_pipeline():"
+    ],
+    "chars": 1608
+  },
+  {
+    "page": 84,
+    "start": [
+      "84",
+      "037      class Dummy(torch.nn.Module):",
+      "038          def __init__(self):",
+      "039              super().__init__()"
+    ],
+    "end": [
+      "067  def test_checkpoint_required(tmp_path):",
+      "068      with pytest.raises(FileNotFoundError):",
+      "069          load_checkpoint(tmp_path / 'missing.pt')"
+    ],
+    "chars": 1514
+  },
+  {
+    "page": 85,
+    "start": [
+      "85",
+      "070      torch.save({}, tmp_path / 'bad.pt')",
+      "071      with pytest.raises(ValueError):",
+      "072          load_checkpoint(tmp_path / 'bad.pt')"
+    ],
+    "end": [
+      "s.ddim_step(x,500,400,x,eta=1,generator=torch.Generator().manual_seed(42))[0]",
+      "102      assert torch.equal(a,b)",
+      "103      for steps in [0,-1,1001]:"
+    ],
+    "chars": 1698
+  },
+  {
+    "page": 86,
+    "start": [
+      "86",
+      "104          with pytest.raises(ValueError):",
+      "105              s.get_ddim_timesteps(steps)",
+      "108  def test_selection_requires_psnr_gain_without_ssim_loss():"
+    ],
+    "end": [
+      "128      with pytest.raises(ValueError):",
+      "129          fake_pipeline().reconstruct_volume(torch.zeros(9,1,8,8),list(range(9)),num_",
+      "inference_steps=0)"
+    ],
+    "chars": 1353
+  }
+]

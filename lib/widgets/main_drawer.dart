@@ -11,23 +11,33 @@ import '../screens/inventory/all_items_screen.dart';
 import '../screens/inventory/inventory_reports_screen.dart';
 import '../screens/pawn/pawn_dashboard_screen.dart';
 import '../update_shop_name_screen.dart'; // Add this import
+import '../services/cloud_store.dart';
+import '../screens/auth/staff_management_screen.dart';
+import '../screens/auth/legacy_import_screen.dart';
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    if (!CloudStore.isAdmin)
+      return Drawer(
+        child: SafeArea(
+          child: ListTile(
+            title: const Text('Sign out'),
+            onTap: () => CloudStore.client.auth.signOut(),
+          ),
+        ),
+      );
     return Drawer(
       child: Column(
         children: [
           // Header
           UserAccountsDrawerHeader(
             margin: EdgeInsets.zero,
-            decoration: const BoxDecoration(
-              gradient: AppColors.navyGradient,
-            ),
+            decoration: const BoxDecoration(gradient: AppColors.navyGradient),
             accountName: Text(
-              'admin',
+              CloudStore.actor?.name ?? 'admin',
               style: GoogleFonts.lato(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -35,7 +45,7 @@ class MainDrawer extends StatelessWidget {
               ),
             ),
             accountEmail: Text(
-              'support@kgsw.store',
+              CloudStore.actor?.username ?? 'Admin',
               style: GoogleFonts.lato(
                 fontSize: 14,
                 color: const Color(0xFF94A3B8),
@@ -45,11 +55,11 @@ class MainDrawer extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFF1E293B),
-                border: Border.all(color: AppColors.royalGold, width: 2),
+                border: Border.all(color: AppColors.accentOnDark, width: 2),
               ),
               child: const Icon(
                 Icons.store,
-                color: AppColors.royalGold,
+                color: AppColors.accentOnDark,
                 size: 32,
               ),
             ),
@@ -60,6 +70,39 @@ class MainDrawer extends StatelessWidget {
               padding: EdgeInsets.zero,
               physics: const ClampingScrollPhysics(),
               children: [
+                if (CloudStore.enabled) ...[
+                  _buildDrawerItem(
+                    icon: Icons.manage_accounts,
+                    title: 'Salesman accounts',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const StaffManagementScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.cloud_upload,
+                    title: 'Import this phone’s old data',
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LegacyImportScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.logout,
+                    title: 'Sign out',
+                    onTap: () => CloudStore.client.auth.signOut(),
+                  ),
+                ],
                 _buildDrawerItem(
                   icon: Icons.home,
                   title: 'Dashboard',
@@ -269,10 +312,7 @@ class MainDrawer extends StatelessWidget {
               _showAboutDialog(context);
             },
           ),
-          SafeArea(
-            top: false,
-            child: const SizedBox(height: 4),
-          ),
+          SafeArea(top: false, child: const SizedBox(height: 4)),
         ],
       ),
     );
@@ -284,8 +324,17 @@ class MainDrawer extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Colors.black87), // Changed from amber to black for better visibility
-      title: Text(title, style: GoogleFonts.lato(fontWeight: FontWeight.w500, color: Colors.black87)),
+      leading: Icon(
+        icon,
+        color: Colors.black87,
+      ), // Changed from amber to black for better visibility
+      title: Text(
+        title,
+        style: GoogleFonts.lato(
+          fontWeight: FontWeight.w500,
+          color: Colors.black87,
+        ),
+      ),
       onTap: onTap,
       dense: true,
     );
@@ -297,11 +346,14 @@ class MainDrawer extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.help_outline, color: AppColors.royalGold),
+            const Icon(Icons.help_outline, color: AppColors.actionBlue),
             const SizedBox(width: 8),
             Text(
               'Help & Support',
-              style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 18),
+              style: GoogleFonts.lato(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
             ),
           ],
         ),
@@ -320,7 +372,10 @@ class MainDrawer extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'support@kgsw.store',
-                  style: GoogleFonts.lato(fontWeight: FontWeight.w600, fontSize: 14),
+                  style: GoogleFonts.lato(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ),
@@ -347,11 +402,11 @@ class MainDrawer extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: AppColors.navyGradient,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.royalGold, width: 2),
+          border: Border.all(color: AppColors.accentOnDark, width: 2),
         ),
         child: const Icon(
           Icons.diamond_outlined,
-          color: AppColors.royalGold,
+          color: AppColors.accentOnDark,
           size: 30,
         ),
       ),

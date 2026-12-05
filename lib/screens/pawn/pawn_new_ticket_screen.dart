@@ -310,8 +310,8 @@ class _PawnNewTicketScreenState extends State<PawnNewTicketScreen> {
                   icon: const Icon(Icons.camera),
                   label: Text('Take Photo'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: Colors.black87,
+                    backgroundColor: const Color(0xFF1D4ED8),
+                    foregroundColor: Colors.white,
                   ),
                 ),
               ),
@@ -448,8 +448,8 @@ class _PawnNewTicketScreenState extends State<PawnNewTicketScreen> {
                 child: ElevatedButton(
                   onPressed: _savePawnTicket,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: Colors.black87,
+                    backgroundColor: const Color(0xFF1D4ED8),
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                   ),
                   child: Text(

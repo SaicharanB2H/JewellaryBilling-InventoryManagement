@@ -11,6 +11,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     
     <application
+        android:usesCleartextTraffic="true"
         android:label="JewelMitra"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

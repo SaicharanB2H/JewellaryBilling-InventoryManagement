@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../billing/new_bill_screen.dart';
 import '../billing/bills_history_screen.dart';
 import '../customers/add_edit_customer_screen.dart';
+import '../customers/customers_screen.dart';
+import '../../models/invoice.dart';
 import '../../services/data_export_service.dart';
 import '../../widgets/main_drawer.dart';
 import '../../theme/app_theme.dart';
@@ -32,6 +34,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         listen: false,
       ).loadDashboardData();
     });
+  }
+
+  Future<void> _openStatDetails(Widget screen) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (context) => screen),
+    );
+    if (!mounted) return;
+    await context.read<DashboardProvider>().loadDashboardData();
   }
 
   void _showRateEditDialog(String metalType) {
@@ -114,7 +124,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: metalType == 'Gold'
-                    ? const Color(0xFFFFD700)
+                    ? const Color(0xFF1D4ED8)
                     : Colors.grey[600],
               ),
               child: Text(
@@ -784,6 +794,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             dashboardProvider.customerCount.toString(),
                             Icons.people,
                             Colors.purple,
+                            onTap: () => _openStatDetails(const CustomersScreen()),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -806,6 +817,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             dashboardProvider.pendingInvoiceCount.toString(),
                             Icons.pending_actions,
                             Colors.red,
+                            onTap: () => _openStatDetails(
+                              const BillsHistoryScreen(
+                                initialPaymentStatus: PaymentStatus.pending,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -816,7 +832,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               dashboardProvider.pendingInvoiceAmount,
                             ),
                             Icons.money,
-                            Colors.amber,
+                            const Color(0xFF92400E),
+                            onTap: () => _openStatDetails(
+                              const BillsHistoryScreen(
+                                initialPaymentStatus: PaymentStatus.pending,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -909,7 +930,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: BorderRadius.circular(16),
           gradient: AppColors.navyGradient,
           border: Border.all(
-            color: AppColors.royalGold.withOpacity(0.35),
+            color: AppColors.accentOnDark.withOpacity(0.35),
             width: 1,
           ),
         ),
@@ -922,10 +943,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.royalGold.withOpacity(0.15),
+                      color: AppColors.accentOnDark.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: AppColors.royalGold.withOpacity(0.5),
+                        color: AppColors.accentOnDark.withOpacity(0.5),
                         width: 0.8,
                       ),
                     ),
@@ -935,7 +956,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Icon(
                           Icons.diamond_outlined,
                           size: 13,
-                          color: AppColors.royalGold,
+                          color: AppColors.accentOnDark,
                         ),
                         const SizedBox(width: 5),
                         Text(
@@ -943,7 +964,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: GoogleFonts.lato(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.royalGold,
+                            color: AppColors.accentOnDark,
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -974,16 +995,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.royalGold.withOpacity(0.12),
+                color: AppColors.accentOnDark.withOpacity(0.12),
                 border: Border.all(
-                  color: AppColors.royalGold.withOpacity(0.4),
+                  color: AppColors.accentOnDark.withOpacity(0.4),
                   width: 1.5,
                 ),
               ),
               child: const Icon(
                 Icons.analytics_outlined,
                 size: 28,
-                color: AppColors.royalGold,
+                color: AppColors.accentOnDark,
               ),
             ),
           ],
@@ -1003,7 +1024,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.price_change, color: AppColors.royalGold),
+                const Icon(Icons.price_change, color: AppColors.actionBlue),
                 const SizedBox(width: 8),
                 Text(
                   'Current Rates & Wastage',
@@ -1047,7 +1068,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               children: [
                                 const Icon(
                                   Icons.stars,
-                                  color: AppColors.royalGold,
+                                  color: AppColors.actionBlue,
                                   size: 28,
                                 ),
                                 const SizedBox(height: 8),
@@ -1073,7 +1094,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: AppColors.warmGold,
+                                        color: AppColors.actionBlue,
                                         width: 1.5,
                                       ),
                                     ),
@@ -1094,7 +1115,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         const Icon(
                                           Icons.edit,
                                           size: 16,
-                                          color: AppColors.warmGold,
+                                          color: AppColors.actionBlue,
                                         ),
                                       ],
                                     ),
@@ -1674,52 +1695,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
     String title,
     String value,
     IconData icon,
-    Color color,
-  ) {
+    Color color, {
+    VoidCallback? onTap,
+  }) {
     return Card(
       elevation: 1.5,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.border, width: 1),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 20),
                   ),
-                  child: Icon(icon, color: color, size: 20),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.lato(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: GoogleFonts.lato(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: GoogleFonts.lato(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                  if (onTap != null)
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                value,
+                style: GoogleFonts.lato(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

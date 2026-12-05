@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../database/database_helper.dart';
 import '../models/inventory_item.dart';
 import '../models/inventory_transaction.dart';
+import '../services/cloud_store.dart';
 
 class InventoryProvider with ChangeNotifier {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -70,6 +71,7 @@ class InventoryProvider with ChangeNotifier {
 
   // Create new inventory item
   Future<InventoryItem?> createInventoryItem({
+    String? requestId,
     required String category,
     required String material,
     required String purity,
@@ -83,6 +85,33 @@ class InventoryProvider with ChangeNotifier {
     String user = 'admin',
   }) async {
     try {
+      if (CloudStore.enabled) {
+        CloudStore.requireAdmin();
+        final row = await CloudStore.client.rpc(
+          'jm_add_inventory',
+          params: {
+            'p_item': {
+              'uid': requestId ?? _uuid.v4(),
+              'category': category,
+              'material': material,
+              'purity': purity,
+              'gross_weight': grossWeight,
+              'net_weight': netWeight,
+              'stone_weight': stoneWeight,
+              'making_charge': makingCharge,
+              'quantity': quantity,
+              'location': location,
+              'photo_path': photoPath,
+            },
+          },
+        );
+        final item = InventoryItem.fromMap(
+          Map<String, dynamic>.from(row as Map),
+        );
+        await loadInventoryItems();
+        await loadDashboardStats();
+        return item;
+      }
       final uid = _uuid.v4();
       final sku = await _dbHelper.generateSKU(material, category);
       final now = DateTime.now();

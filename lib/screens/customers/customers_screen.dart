@@ -23,18 +23,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
     super.initState();
     // Load customers after the frame is complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadCustomersIfNeeded();
+      if (mounted) {
+        final provider = context.read<CustomerProvider>();
+        provider.clearSearch();
+        provider.loadCustomers();
+      }
     });
-  }
-
-  void _loadCustomersIfNeeded() {
-    final customerProvider = Provider.of<CustomerProvider>(
-      context,
-      listen: false,
-    );
-    if (customerProvider.customers.isEmpty && !customerProvider.isLoading) {
-      customerProvider.loadCustomers();
-    }
   }
 
   @override
@@ -155,7 +149,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       ),
                     );
                   },
-                  backgroundColor: const Color(0xFFFFD700),
+                  backgroundColor: const Color(0xFF1D4ED8),
                   child: const Icon(Icons.add, color: Colors.white),
                 ),
               ],
@@ -168,7 +162,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               builder: (context, customerProvider, child) {
                 if (customerProvider.isLoading) {
                   return const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+                    child: CircularProgressIndicator(color: Color(0xFF1D4ED8)),
                   );
                 }
 
@@ -196,7 +190,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         Text(
                           _isSearching
                               ? 'Try a different search term'
-                              : 'Add your first customer to get started',
+                              : 'Customers are saved automatically when you generate a bill',
                           style: GoogleFonts.lato(
                             fontSize: 14,
                             color: Colors.grey[500],
@@ -217,7 +211,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             icon: const Icon(Icons.add),
                             label: const Text('Add Customer'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFFD700),
+                              backgroundColor: const Color(0xFF1D4ED8),
                               foregroundColor: Colors.white,
                             ),
                           ),
@@ -229,8 +223,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
                 return RefreshIndicator(
                   onRefresh: customerProvider.refresh,
-                  color: const Color(0xFFFFD700),
+                  color: const Color(0xFF1D4ED8),
                   child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     itemCount: customerProvider.customers.length,
                     itemBuilder: (context, index) {
@@ -270,7 +265,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: const Color(0xFFFFD700),
+                    backgroundColor: const Color(0xFF1D4ED8),
                     child: Text(
                       customer.name.substring(0, 1).toUpperCase(),
                       style: GoogleFonts.lato(
@@ -302,7 +297,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              customer.phone,
+                              customer.phone.isEmpty
+                                  ? 'No mobile number provided'
+                                  : customer.phone,
                               style: GoogleFonts.lato(
                                 fontSize: 14,
                                 color: Colors.grey[600],

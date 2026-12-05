@@ -251,7 +251,7 @@ class _AddEditCustomerScreenState extends State<AddEditCustomerScreen> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFFFD700), width: 2),
+          borderSide: const BorderSide(color: Color(0xFF1D4ED8), width: 2),
         ),
       ),
     );

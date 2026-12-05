@@ -22,7 +22,9 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadItems();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadItems();
+    });
   }
 
   Future<void> _loadItems() async {
@@ -116,24 +118,41 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
             final items = _getFilteredItems(provider.items);
 
-            if (items.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.inventory_2, size: 64, color: Colors.grey[400]),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No items found',
-                      style: TextStyle(fontSize: 18, color: Colors.grey[600]),
-                    ),
-                  ],
-                ),
-              );
-            }
-
             return Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Category',
+                      prefixIcon: Icon(Icons.category_outlined),
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _filterCategory,
+                        hint: const Text('All categories'),
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem<String>(
+                            value: null,
+                            child: Text('All categories'),
+                          ),
+                          ...ItemCategory.all.map(
+                            (category) => DropdownMenuItem(
+                              value: category,
+                              child: Text(category),
+                            ),
+                          ),
+                        ],
+                        onChanged: (category) {
+                          setState(() => _filterCategory = category);
+                        },
+                      ),
+                    ),
+                  ),
+                ),
                 // Filter chips
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -190,13 +209,45 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
                 ),
                 // Items list
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: items.length,
-                    padding: const EdgeInsets.all(8),
-                    itemBuilder: (context, index) {
-                      return _buildItemCard(items[index]);
-                    },
-                  ),
+                  child: items.isEmpty
+                      ? LayoutBuilder(
+                          builder: (context, constraints) => ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height: constraints.maxHeight,
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.inventory_2,
+                                        size: 64,
+                                        color: Colors.grey[400],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        'No items found',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          color: Colors.grey[600],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: items.length,
+                          padding: const EdgeInsets.all(8),
+                          itemBuilder: (context, index) {
+                            return _buildItemCard(items[index]);
+                          },
+                        ),
                 ),
               ],
             );
@@ -208,7 +259,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
 
   Widget _buildItemCard(InventoryItem item) {
     final materialColor = item.material == ItemMaterial.gold
-        ? const Color(0xFFD4AF37)
+        ? const Color(0xFF7A4D00)
         : const Color(0xFFC0C0C0);
 
     return Card(

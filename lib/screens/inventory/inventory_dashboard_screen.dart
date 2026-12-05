@@ -7,6 +7,8 @@ import 'add_item_screen.dart';
 import 'scan_screen.dart';
 import 'all_items_screen.dart';
 import 'inventory_reports_screen.dart';
+import 'label_studio_settings_screen.dart';
+import '../../services/cloud_store.dart';
 
 class InventoryDashboardScreen extends StatefulWidget {
   const InventoryDashboardScreen({super.key});
@@ -197,6 +199,16 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
       appBar: AppBar(
         title: const Text('Inventory Management'),
         actions: [
+          IconButton(
+            tooltip: 'Label printer settings',
+            icon: const Icon(Icons.print),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const LabelStudioSettingsScreen(),
+              ),
+            ),
+          ),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _loadData),
         ],
       ),
@@ -284,7 +296,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                 'Gold Stock',
                 '${(stats['goldWeightInStock'] ?? 0.0).toStringAsFixed(2)} g',
                 Icons.star,
-                const Color(0xFFD4AF37),
+                const Color(0xFF7A4D00),
               ),
             ),
             const SizedBox(width: 12),
@@ -428,7 +440,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
             Expanded(
               child: _buildActionButton(
                 context,
-                'Export DB',
+                CloudStore.enabled ? 'Export JSON' : 'Export DB',
                 Icons.file_download,
                 const Color(0xFF1976D2),
                 () => _exportDatabase(context),
@@ -499,7 +511,7 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
               'Gold',
               goldWeight,
               total,
-              const Color(0xFFD4AF37),
+              const Color(0xFF7A4D00),
             ),
             const SizedBox(height: 12),
             _buildMaterialRow(

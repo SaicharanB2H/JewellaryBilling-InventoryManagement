@@ -1,4 +1,6 @@
 # Miscellaneous
+.jewelmitra-local/
+tools/label_print_bridge/.local/
 *.class
 *.log
 *.pyc
