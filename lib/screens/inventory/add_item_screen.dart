@@ -1,14 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-import '../../providers/inventory_provider.dart';
-import '../../models/inventory_item.dart';
-import 'label_preview_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+import '../../models/inventory_item.dart';
+import '../../providers/inventory_provider.dart';
+import 'label_preview_screen.dart';
 
 class AddItemScreen extends StatefulWidget {
-  const AddItemScreen({super.key});
+  final InventoryItem? item;
+
+  const AddItemScreen({super.key, this.item});
 
   @override
   State<AddItemScreen> createState() => _AddItemScreenState();
@@ -27,22 +30,39 @@ class _AddItemScreenState extends State<AddItemScreen> {
   String _selectedCategory = ItemCategory.ring;
   String _selectedMaterial = ItemMaterial.gold;
   String _selectedPurity = ItemPurity.k22;
-  File? _selectedImage;
+  String _selectedStatus = ItemStatus.inStock;
+  String? _photoPath;
+  bool _photoRemoved = false;
   bool _isLoading = false;
+
+  bool get _isEditing => widget.item != null;
 
   @override
   void initState() {
     super.initState();
-    // Set default purity based on material
-    _updatePurityOptions();
+    final existing = widget.item;
+    if (existing != null) {
+      _selectedCategory = existing.category;
+      _selectedMaterial = existing.material;
+      _selectedPurity = existing.purity;
+      _selectedStatus = existing.status;
+      _grossWeightController.text = existing.grossWeight.toString();
+      _netWeightController.text = existing.netWeight.toString();
+      _stoneWeightController.text = existing.stoneWeight.toString();
+      _makingChargeController.text = existing.makingCharge.toString();
+      _quantityController.text = existing.quantity.toString();
+      _locationController.text = existing.location;
+      _photoPath = existing.photoPath;
+    } else {
+      // Set default purity based on material
+      _updatePurityOptions();
+    }
   }
 
   void _updatePurityOptions() {
     final purities = ItemPurity.getPuritiesForMaterial(_selectedMaterial);
     if (purities.isNotEmpty && !purities.contains(_selectedPurity)) {
-      setState(() {
-        _selectedPurity = purities.first;
-      });
+      _selectedPurity = purities.first;
     }
   }
 
@@ -52,7 +72,8 @@ class _AddItemScreenState extends State<AddItemScreen> {
 
     if (image != null) {
       setState(() {
-        _selectedImage = File(image.path);
+        _photoPath = image.path;
+        _photoRemoved = false;
       });
     }
   }
@@ -69,21 +90,94 @@ class _AddItemScreenState extends State<AddItemScreen> {
     try {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
 
-      final stoneWeight = _stoneWeightController.text.isEmpty
+      final grossWeight = double.parse(_grossWeightController.text.trim());
+      final netWeight = double.parse(_netWeightController.text.trim());
+      final stoneWeightText = _stoneWeightController.text.trim();
+      final stoneWeight = stoneWeightText.isEmpty
           ? 0.0
-          : double.parse(_stoneWeightController.text);
+          : double.parse(stoneWeightText);
+      final makingCharge = double.parse(_makingChargeController.text.trim());
+      final quantity = int.parse(_quantityController.text.trim());
+      final location = _locationController.text.trim();
+
+      if (_isEditing) {
+        final existing = widget.item!;
+        final success = await provider.updateInventoryItem(
+          uid: existing.uid,
+          category: _selectedCategory,
+          material: _selectedMaterial,
+          purity: _selectedPurity,
+          grossWeight: grossWeight,
+          netWeight: netWeight,
+          stoneWeight: stoneWeight,
+          makingCharge: makingCharge,
+          quantity: quantity,
+          location: location,
+          status: _selectedStatus,
+          photoPath: _photoPath,
+          clearPhoto: _photoRemoved,
+        );
+
+        if (!mounted) return;
+
+        if (success) {
+          InventoryItem? refreshed;
+          for (final candidate in provider.items) {
+            if (candidate.uid == existing.uid) {
+              refreshed = candidate;
+              break;
+            }
+          }
+          final updatedItem =
+              refreshed ??
+              InventoryItem(
+                uid: existing.uid,
+                sku: existing.sku,
+                category: _selectedCategory,
+                material: _selectedMaterial,
+                purity: _selectedPurity,
+                grossWeight: grossWeight,
+                netWeight: netWeight,
+                stoneWeight: stoneWeight,
+                makingCharge: makingCharge,
+                quantity: quantity,
+                location: location,
+                status: _selectedStatus,
+                photoPath: _photoRemoved ? null : _photoPath,
+                createdAt: existing.createdAt,
+                updatedAt: DateTime.now(),
+              );
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Item updated successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context, updatedItem);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(provider.error ?? 'Failed to update item'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
       final item = await provider.createInventoryItem(
         requestId: _requestId,
         category: _selectedCategory,
         material: _selectedMaterial,
         purity: _selectedPurity,
-        grossWeight: double.parse(_grossWeightController.text),
-        netWeight: double.parse(_netWeightController.text),
+        grossWeight: grossWeight,
+        netWeight: netWeight,
         stoneWeight: stoneWeight,
-        makingCharge: double.parse(_makingChargeController.text),
-        quantity: int.parse(_quantityController.text),
-        location: _locationController.text,
-        photoPath: _selectedImage?.path,
+        makingCharge: makingCharge,
+        quantity: quantity,
+        location: location,
+        photoPath: _photoPath,
       );
 
       if (!mounted) return;
@@ -132,8 +226,33 @@ class _AddItemScreenState extends State<AddItemScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final categories = [
+      ...ItemCategory.all,
+      if (!ItemCategory.all.contains(_selectedCategory)) _selectedCategory,
+    ];
+    final materials = [
+      ...ItemMaterial.all,
+      if (!ItemMaterial.all.contains(_selectedMaterial)) _selectedMaterial,
+    ];
+    final puritiesForMaterial = ItemPurity.getPuritiesForMaterial(
+      _selectedMaterial,
+    );
+    final purities = [
+      ...puritiesForMaterial,
+      if (!puritiesForMaterial.contains(_selectedPurity)) _selectedPurity,
+    ];
+    final statuses = [
+      ...ItemStatus.all,
+      if (!ItemStatus.all.contains(_selectedStatus)) _selectedStatus,
+    ];
+    final hasLocalPhoto =
+        !kIsWeb &&
+        _photoPath != null &&
+        _photoPath!.isNotEmpty &&
+        File(_photoPath!).existsSync();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Add New Item')),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Item' : 'Add New Item')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -147,13 +266,27 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_isEditing) ...[
+                      TextFormField(
+                        initialValue: widget.item!.sku,
+                        readOnly: true,
+                        enabled: false,
+                        decoration: const InputDecoration(
+                          labelText: 'SKU ID',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.lock_outline),
+                          helperText: 'SKU ID cannot be changed',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     DropdownButtonFormField<String>(
                       initialValue: _selectedCategory,
                       decoration: const InputDecoration(
                         labelText: 'Category *',
                         border: OutlineInputBorder(),
                       ),
-                      items: ItemCategory.all
+                      items: categories
                           .map(
                             (category) => DropdownMenuItem(
                               value: category,
@@ -183,7 +316,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               labelText: 'Material *',
                               border: OutlineInputBorder(),
                             ),
-                            items: ItemMaterial.all
+                            items: materials
                                 .map(
                                   (material) => DropdownMenuItem(
                                     value: material,
@@ -202,22 +335,20 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         const SizedBox(width: 16),
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            key: ValueKey('purity_$_selectedMaterial'),
                             initialValue: _selectedPurity,
                             decoration: const InputDecoration(
                               labelText: 'Purity *',
                               border: OutlineInputBorder(),
                             ),
-                            items:
-                                ItemPurity.getPuritiesForMaterial(
-                                      _selectedMaterial,
-                                    )
-                                    .map(
-                                      (purity) => DropdownMenuItem(
-                                        value: purity,
-                                        child: Text(purity),
-                                      ),
-                                    )
-                                    .toList(),
+                            items: purities
+                                .map(
+                                  (purity) => DropdownMenuItem(
+                                    value: purity,
+                                    child: Text(purity),
+                                  ),
+                                )
+                                .toList(),
                             onChanged: (value) {
                               setState(() {
                                 _selectedPurity = value!;
@@ -254,11 +385,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               decimal: true,
                             ),
                             validator: (value) {
-                              if (value == null || value.isEmpty) {
+                              if (value == null || value.trim().isEmpty) {
                                 return 'Required';
                               }
-                              if (double.tryParse(value) == null) {
-                                return 'Invalid number';
+                              final parsed = double.tryParse(value.trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Must be > 0';
                               }
                               return null;
                             },
@@ -277,11 +409,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               decimal: true,
                             ),
                             validator: (value) {
-                              if (value == null || value.isEmpty) {
+                              if (value == null || value.trim().isEmpty) {
                                 return 'Required';
                               }
-                              if (double.tryParse(value) == null) {
-                                return 'Invalid number';
+                              final parsed = double.tryParse(value.trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Must be > 0';
                               }
                               return null;
                             },
@@ -301,10 +434,18 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         decimal: true,
                       ),
                       validator: (value) {
-                        if (value != null &&
-                            value.isNotEmpty &&
-                            double.tryParse(value) == null) {
+                        if (value == null || value.trim().isEmpty) {
+                          return null;
+                        }
+                        final parsed = double.tryParse(value.trim());
+                        if (parsed == null || parsed < 0) {
                           return 'Invalid number';
+                        }
+                        final net = double.tryParse(
+                          _netWeightController.text.trim(),
+                        );
+                        if (net != null && parsed > net) {
+                          return 'Cannot exceed net weight';
                         }
                         return null;
                       },
@@ -333,10 +474,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         decimal: true,
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Required';
                         }
-                        if (double.tryParse(value) == null) {
+                        final parsed = double.tryParse(value.trim());
+                        if (parsed == null || parsed < 0) {
                           return 'Invalid amount';
                         }
                         return null;
@@ -354,11 +496,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                             ),
                             keyboardType: TextInputType.number,
                             validator: (value) {
-                              if (value == null || value.isEmpty) {
+                              if (value == null || value.trim().isEmpty) {
                                 return 'Required';
                               }
-                              if (int.tryParse(value) == null) {
-                                return 'Invalid number';
+                              final parsed = int.tryParse(value.trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Must be > 0';
                               }
                               return null;
                             },
@@ -374,7 +517,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               hintText: 'e.g., Display-A1',
                             ),
                             validator: (value) {
-                              if (value == null || value.isEmpty) {
+                              if (value == null || value.trim().isEmpty) {
                                 return 'Required';
                               }
                               return null;
@@ -383,6 +526,29 @@ class _AddItemScreenState extends State<AddItemScreen> {
                         ),
                       ],
                     ),
+                    if (_isEditing) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedStatus,
+                        decoration: const InputDecoration(
+                          labelText: 'Status *',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: statuses
+                            .map(
+                              (status) => DropdownMenuItem(
+                                value: status,
+                                child: Text(ItemStatus.getDisplayName(status)),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedStatus = value!;
+                          });
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -396,13 +562,13 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    if (_selectedImage != null)
+                    if (hasLocalPhoto)
                       Stack(
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
                             child: Image.file(
-                              _selectedImage!,
+                              File(_photoPath!),
                               height: 200,
                               width: double.infinity,
                               fit: BoxFit.cover,
@@ -421,19 +587,44 @@ class _AddItemScreenState extends State<AddItemScreen> {
                               ),
                               onPressed: () {
                                 setState(() {
-                                  _selectedImage = null;
+                                  _photoPath = null;
+                                  _photoRemoved = true;
                                 });
                               },
                             ),
                           ),
                         ],
+                      )
+                    else if (_photoPath != null && _photoPath!.isNotEmpty)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.photo_outlined),
+                        title: Text(
+                          _photoPath!.split(RegExp(r'[/\\]')).last,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: const Text(
+                          'Photo saved on original device',
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close),
+                          tooltip: 'Remove photo',
+                          onPressed: () {
+                            setState(() {
+                              _photoPath = null;
+                              _photoRemoved = true;
+                            });
+                          },
+                        ),
                       ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: _pickImage,
                       icon: const Icon(Icons.add_photo_alternate),
                       label: Text(
-                        _selectedImage == null ? 'Add Photo' : 'Change Photo',
+                        _photoPath == null || _photoPath!.isEmpty
+                            ? 'Add Photo'
+                            : 'Change Photo',
                       ),
                     ),
                   ],
@@ -451,9 +642,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
               ),
               child: _isLoading
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text(
-                      'Save Item & Generate Label',
-                      style: TextStyle(fontSize: 16),
+                  : Text(
+                      _isEditing
+                          ? 'Save Changes'
+                          : 'Save Item & Generate Label',
+                      style: const TextStyle(fontSize: 16),
                     ),
             ),
           ],

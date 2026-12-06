@@ -1,9 +1,12 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../models/inventory_item.dart';
 import '../../models/inventory_transaction.dart';
 import '../../widgets/inventory_qr_code.dart';
+import 'add_item_screen.dart';
 import 'label_preview_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -16,21 +19,39 @@ class ItemDetailScreen extends StatefulWidget {
 }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
+  late InventoryItem _item;
   List<InventoryTransaction> _transactions = [];
 
   @override
   void initState() {
     super.initState();
-    _loadTransactions();
+    _item = widget.item;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadTransactions();
+    });
   }
 
   Future<void> _loadTransactions() async {
     final provider = Provider.of<InventoryProvider>(context, listen: false);
-    await provider.loadTransactionsForItem(widget.item.uid);
+    await provider.loadTransactionsForItem(_item.uid);
     if (mounted) {
       setState(() {
         _transactions = provider.transactions;
       });
+    }
+  }
+
+  Future<void> _editItem() async {
+    final updatedItem = await Navigator.push<InventoryItem>(
+      context,
+      MaterialPageRoute(builder: (context) => AddItemScreen(item: _item)),
+    );
+
+    if (updatedItem != null && mounted) {
+      setState(() {
+        _item = updatedItem;
+      });
+      await _loadTransactions();
     }
   }
 
@@ -57,7 +78,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (confirmed == true && mounted) {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
       final success = await provider.markItemAsSold(
-        uid: widget.item.uid,
+        uid: _item.uid,
         notes: 'Marked as sold via app',
       );
 
@@ -116,7 +137,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (confirmed == true && controller.text.isNotEmpty && mounted) {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
       final success = await provider.issueItemToKarigar(
-        uid: widget.item.uid,
+        uid: _item.uid,
         karigarName: controller.text,
       );
 
@@ -154,7 +175,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (confirmed == true && mounted) {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
       final success = await provider.returnItemFromKarigar(
-        uid: widget.item.uid,
+        uid: _item.uid,
       );
 
       if (mounted) {
@@ -190,7 +211,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     if (confirmed == true && mounted) {
       final provider = Provider.of<InventoryProvider>(context, listen: false);
-      final success = await provider.deleteInventoryItem(uid: widget.item.uid);
+      final success = await provider.deleteInventoryItem(uid: _item.uid);
 
       if (mounted) {
         if (success) {
@@ -205,13 +226,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasLocalPhoto =
+        !kIsWeb &&
+        _item.photoPath != null &&
+        _item.photoPath!.isNotEmpty &&
+        File(_item.photoPath!).existsSync();
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.item.sku),
+        title: Text(_item.sku),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            tooltip: 'Edit Item',
+            onPressed: _editItem,
+          ),
           PopupMenuButton<String>(
             onSelected: (value) {
               switch (value) {
+                case 'edit':
+                  _editItem();
+                  break;
                 case 'delete':
                   _deleteItem();
                   break;
@@ -219,14 +254,23 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          LabelPreviewScreen(item: widget.item),
+                      builder: (context) => LabelPreviewScreen(item: _item),
                     ),
                   );
                   break;
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit),
+                    SizedBox(width: 8),
+                    Text('Edit Item'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'label',
                 child: Row(
@@ -256,7 +300,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Center(child: InventoryQrCode(sku: widget.item.sku)),
+              child: Center(child: InventoryQrCode(sku: _item.sku)),
             ),
 
             // Item Details
@@ -264,6 +308,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
+                  if (hasLocalPhoto) ...[
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.file(
+                        File(_item.photoPath!),
+                        height: 200,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   _buildDetailsCard(),
                   const SizedBox(height: 16),
                   _buildWeightCard(),
@@ -295,16 +351,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   'Item Details',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                _buildStatusChip(widget.item.status),
+                _buildStatusChip(_item.status),
               ],
             ),
             const Divider(),
-            _buildInfoRow('SKU', widget.item.sku),
-            _buildInfoRow('Category', widget.item.category),
-            _buildInfoRow('Material', widget.item.material),
-            _buildInfoRow('Purity', widget.item.purity),
-            _buildInfoRow('Location', widget.item.location),
-            _buildInfoRow('Quantity', '${widget.item.quantity}'),
+            _buildInfoRow('SKU', _item.sku),
+            _buildInfoRow('Category', _item.category),
+            _buildInfoRow('Material', _item.material),
+            _buildInfoRow('Purity', _item.purity),
+            _buildInfoRow('Location', _item.location),
+            _buildInfoRow('Quantity', '${_item.quantity}'),
           ],
         ),
       ),
@@ -325,19 +381,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             const Divider(),
             _buildInfoRow(
               'Gross Weight',
-              '${widget.item.grossWeight.toStringAsFixed(2)} g',
+              '${_item.grossWeight.toStringAsFixed(2)} g',
             ),
             _buildInfoRow(
               'Net Weight',
-              '${widget.item.netWeight.toStringAsFixed(2)} g',
+              '${_item.netWeight.toStringAsFixed(2)} g',
             ),
             _buildInfoRow(
               'Stone Weight',
-              '${widget.item.stoneWeight.toStringAsFixed(2)} g',
+              '${_item.stoneWeight.toStringAsFixed(2)} g',
             ),
             _buildInfoRow(
               'Metal Weight',
-              '${(widget.item.netWeight - widget.item.stoneWeight).toStringAsFixed(2)} g',
+              '${(_item.netWeight - _item.stoneWeight).toStringAsFixed(2)} g',
             ),
           ],
         ),
@@ -359,7 +415,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             const Divider(),
             _buildInfoRow(
               'Making Charge',
-              '₹${widget.item.makingCharge.toStringAsFixed(2)}',
+              '₹${_item.makingCharge.toStringAsFixed(2)}',
             ),
           ],
         ),
@@ -461,7 +517,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+          ),
         ],
       ),
       child: SafeArea(
@@ -469,7 +528,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (widget.item.status == ItemStatus.inStock) ...[
+            if (_item.status == ItemStatus.inStock) ...[
               ElevatedButton.icon(
                 onPressed: _markAsSold,
                 icon: const Icon(Icons.sell),
@@ -483,7 +542,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
               ),
             ],
-            if (widget.item.status == ItemStatus.issued)
+            if (_item.status == ItemStatus.issued)
               ElevatedButton.icon(
                 onPressed: _returnItem,
                 icon: const Icon(Icons.keyboard_return),

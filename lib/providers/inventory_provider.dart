@@ -154,6 +154,13 @@ class InventoryProvider with ChangeNotifier {
     }
   }
 
+  Future<InventoryItem?> _findItem(String uid) async {
+    for (final item in _items) {
+      if (item.uid == uid) return item;
+    }
+    return getItemByUid(uid);
+  }
+
   // Update inventory item
   Future<bool> updateInventoryItem({
     required String uid,
@@ -168,26 +175,45 @@ class InventoryProvider with ChangeNotifier {
     String? location,
     String? status,
     String? photoPath,
+    bool clearPhoto = false,
     String user = 'admin',
   }) async {
     try {
-      final item = _items.firstWhere((item) => item.uid == uid);
-      final updatedItem = item.copyWith(
-        category: category,
-        material: material,
-        purity: purity,
-        grossWeight: grossWeight,
-        netWeight: netWeight,
-        stoneWeight: stoneWeight,
-        makingCharge: makingCharge,
-        quantity: quantity,
-        location: location,
-        status: status,
-        photoPath: photoPath,
+      final item = await _findItem(uid);
+      if (item == null) {
+        _error = 'Item not found';
+        notifyListeners();
+        return false;
+      }
+
+      final resolvedPhotoPath = clearPhoto
+          ? null
+          : (photoPath ?? item.photoPath);
+      final updatedItem = InventoryItem(
+        uid: item.uid,
+        sku: item.sku,
+        category: category ?? item.category,
+        material: material ?? item.material,
+        purity: purity ?? item.purity,
+        grossWeight: grossWeight ?? item.grossWeight,
+        netWeight: netWeight ?? item.netWeight,
+        stoneWeight: stoneWeight ?? item.stoneWeight,
+        makingCharge: makingCharge ?? item.makingCharge,
+        quantity: quantity ?? item.quantity,
+        location: location ?? item.location,
+        status: status ?? item.status,
+        photoPath: resolvedPhotoPath,
+        createdAt: item.createdAt,
         updatedAt: DateTime.now(),
       );
 
-      await _dbHelper.updateInventoryItem(uid, updatedItem.toMap());
+      // Never overwrite uid, sku, or created_at when updating item details.
+      final updateFields = updatedItem.toMap()
+        ..remove('uid')
+        ..remove('sku')
+        ..remove('created_at');
+
+      await _dbHelper.updateInventoryItem(uid, updateFields);
 
       // Log transaction
       await _logTransaction(
@@ -214,7 +240,12 @@ class InventoryProvider with ChangeNotifier {
     String? notes,
   }) async {
     try {
-      final item = _items.firstWhere((item) => item.uid == uid);
+      final item = await _findItem(uid);
+      if (item == null) {
+        _error = 'Item not found';
+        notifyListeners();
+        return false;
+      }
       final updatedItem = item.copyWith(
         status: ItemStatus.sold,
         updatedAt: DateTime.now(),
@@ -248,7 +279,12 @@ class InventoryProvider with ChangeNotifier {
     String? notes,
   }) async {
     try {
-      final item = _items.firstWhere((item) => item.uid == uid);
+      final item = await _findItem(uid);
+      if (item == null) {
+        _error = 'Item not found';
+        notifyListeners();
+        return false;
+      }
       final updatedItem = item.copyWith(
         status: ItemStatus.issued,
         updatedAt: DateTime.now(),
@@ -281,7 +317,12 @@ class InventoryProvider with ChangeNotifier {
     String? notes,
   }) async {
     try {
-      final item = _items.firstWhere((item) => item.uid == uid);
+      final item = await _findItem(uid);
+      if (item == null) {
+        _error = 'Item not found';
+        notifyListeners();
+        return false;
+      }
       final updatedItem = item.copyWith(
         status: ItemStatus.returned,
         updatedAt: DateTime.now(),
@@ -313,7 +354,12 @@ class InventoryProvider with ChangeNotifier {
     String user = 'admin',
   }) async {
     try {
-      final item = _items.firstWhere((item) => item.uid == uid);
+      final item = await _findItem(uid);
+      if (item == null) {
+        _error = 'Item not found';
+        notifyListeners();
+        return false;
+      }
 
       // Log transaction before deleting
       await _logTransaction(

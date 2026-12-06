@@ -390,7 +390,9 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => const ScanScreen()),
-                  );
+                  ).then((_) {
+                    if (mounted) _loadData();
+                  });
                 },
               ),
             ),
@@ -411,7 +413,9 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                     MaterialPageRoute(
                       builder: (context) => const AllItemsScreen(),
                     ),
-                  );
+                  ).then((_) {
+                    if (mounted) _loadData();
+                  });
                 },
               ),
             ),
@@ -648,7 +652,9 @@ class _InventoryDashboardScreenState extends State<InventoryDashboardScreen> {
                     builder: (context) =>
                         const AllItemsScreen(filterLowStock: true),
                   ),
-                );
+                ).then((_) {
+                  if (mounted) _loadData();
+                });
               },
               child: const Text('View Low Stock Items'),
             ),
