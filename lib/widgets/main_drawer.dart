@@ -84,19 +84,20 @@ class MainDrawer extends StatelessWidget {
                       );
                     },
                   ),
-                  _buildDrawerItem(
-                    icon: Icons.cloud_upload,
-                    title: 'Import this phone’s old data',
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const LegacyImportScreen(),
-                        ),
-                      );
-                    },
-                  ),
+                  if (CloudStore.actor?.legacyShop == true)
+                    _buildDrawerItem(
+                      icon: Icons.cloud_upload,
+                      title: 'Import this phone’s old data',
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LegacyImportScreen(),
+                          ),
+                        );
+                      },
+                    ),
                   _buildDrawerItem(
                     icon: Icons.logout,
                     title: 'Sign out',

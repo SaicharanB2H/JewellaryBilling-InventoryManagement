@@ -23,7 +23,7 @@ class _LegacyImportScreenState extends State<LegacyImportScreen> {
   Future<void> _read() async {
     try {
       CloudStore.requireAdmin();
-      final db = await DatabaseHelper().database;
+      final db = await DatabaseHelper().legacyDatabase;
       final bills = <Map<String, dynamic>>[];
       for (final bill in await db.query('invoices')) {
         bills.add({

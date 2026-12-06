@@ -39,6 +39,13 @@ void main() {
     expect(CloudStore.isAdmin, false);
     CloudStore.actor = staff('admin');
     expect(CloudStore.isAdmin, true);
+    CloudStore.actor = staff('super_user');
+    expect(CloudStore.isSuperUser, true);
+    expect(CloudStore.isAdmin, false);
+    expect(CloudStore.isSalesman, false);
+    expect(CloudStore.requireAdmin, throwsStateError);
+    CloudStore.actor = staff('super_user', active: false);
+    expect(CloudStore.isSuperUser, false);
   });
   test('login IDs use the same normalized ID as server-created accounts', () {
     expect(CloudStore.loginEmail('  SALES07  '), 'sales07@jewelmitra.invalid');

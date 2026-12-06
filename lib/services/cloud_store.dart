@@ -5,6 +5,8 @@ class ShopStaff {
   final int id;
   final String authId, username, name, role;
   final bool active;
+  final String? shopId;
+  final bool legacyShop;
   const ShopStaff({
     required this.id,
     required this.authId,
@@ -12,8 +14,11 @@ class ShopStaff {
     required this.name,
     required this.role,
     required this.active,
+    this.shopId,
+    this.legacyShop = false,
   });
   bool get isAdmin => role == 'admin';
+  bool get isSuperUser => role == 'super_user';
   factory ShopStaff.fromMap(Map<String, dynamic> row) => ShopStaff(
     id: row['id'] as int,
     authId: row['auth_id'] as String,
@@ -21,6 +26,8 @@ class ShopStaff {
     name: row['full_name'] as String,
     role: row['role'] as String,
     active: row['is_active'] as bool,
+    shopId: row['shop_id'] as String?,
+    legacyShop: row['legacy_shop'] == true,
   );
 }
 
@@ -34,22 +41,28 @@ class CloudStore {
       !enabled || (actor?.isAdmin == true && actor?.active == true);
   static bool get isSalesman =>
       enabled && actor?.role == 'salesman' && actor?.active == true;
+  static bool get isSuperUser =>
+      enabled && actor?.isSuperUser == true && actor?.active == true;
   static String loginEmail(String username) =>
       '${username.trim().toLowerCase()}@jewelmitra.invalid';
 
   static Future<ShopStaff?> loadActor() async {
-    actor = null;
     final uid = client.auth.currentUser?.id;
-    if (uid == null) return null;
+    if (uid == null) {
+      actor = null;
+      return null;
+    }
     final row = await client
         .from('jm_staff')
         .select()
         .eq('auth_id', uid)
         .maybeSingle();
+    if (client.auth.currentUser?.id != uid) return loadActor();
     if (row == null || row['is_active'] != true) {
+      actor = null;
       await client.auth.signOut();
       throw StateError(
-        'This login is not an active Jewel Mitra account. Contact the admin.',
+        'This account or shop is paused or deleted. Contact your administrator.',
       );
     }
     actor = ShopStaff.fromMap(row);

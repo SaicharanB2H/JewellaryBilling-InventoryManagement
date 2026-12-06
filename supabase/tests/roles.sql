@@ -5,8 +5,13 @@ insert into jm_test_users values('admin',gen_random_uuid()),('sales1',gen_random
 grant select on jm_test_users to authenticated;
 insert into auth.users(id,email,raw_user_meta_data,raw_app_meta_data)
  select id,'jm-test-'||id::text||'@jewelmitra.invalid','{}','{}' from jm_test_users;
-insert into public.jm_staff(auth_id,username,full_name,role)
- select id,'test-'||left(id::text,20),'Role test '||label,case when label='admin' then 'admin' else 'salesman' end from jm_test_users;
+create temporary table jm_role_shop(id uuid) on commit drop;
+insert into jm_role_shop values(gen_random_uuid());
+insert into public.jm_shops(id,name) select id,'Role test shop' from jm_role_shop;
+insert into public.jm_settings(shop_id,id,data) select id,1,(select data from public.jm_settings limit 1) from jm_role_shop;
+insert into public.jm_staff(auth_id,username,full_name,role,shop_id)
+ select id,'test-'||left(id::text,20),'Role test '||label,case when label='admin' then 'admin' else 'salesman' end,(select id from jm_role_shop) from jm_test_users;
+select set_config('request.jwt.claim.sub',(select id::text from jm_test_users where label='admin'),true);
 insert into public.jm_inventory(uid,sku,category,material,purity,gross_weight,net_weight,stone_weight,making_charge,
  quantity,location,status,created_at,updated_at)
  values('jm-role-test-ring','JM-ROLE-TEST-RING','Ring','Gold','22K',10,10,0,100,1,'Test','in_stock',1,1),

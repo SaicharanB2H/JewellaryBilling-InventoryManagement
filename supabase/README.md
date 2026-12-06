@@ -1,40 +1,43 @@
-# Jewel Mitra shared shop
+# Jewel Mitra shop administration
 
-Project: `hfrehsyvndazomdfmexv` (`sai_shop`). Jewel Mitra uses `jm_*` tables and the `jm_private` schema. The project's existing complaints application tables and users were left intact.
+Project: `hfrehsyvndazomdfmexv` (`sai_shop`). Jewel Mitra uses `jm_*` tables and the `jm_private` schema. Existing complaints-application tables and users remain separate.
 
-## First use
+## Owner login and shop setup
 
-1. Install the updated APK over the existing app, keeping its local data.
-2. Choose **First time? Set up admin**. Enter the one-time code from the gitignored `.jewelmitra-local/admin-setup-code.txt` file on the development laptop. Choose your admin login ID, name, and password (10–128 characters). Setup is permanently closed after the first admin is created.
-3. On the phone that has the old inventory and bills, sign in as admin and open **Import this phone's old data** in the drawer. Review the counts before importing. The optional saved-prices import is allowed only while shared inventory and bills are empty. Local records are kept. History entries referring to items already deleted from the phone are counted and skipped; they do not block the inventory and bill import. Repeating a completed import from the same phone returns its original result.
-4. Open **Salesman accounts** to create individual login IDs and passwords. Install the same APK on the other phones and sign in with those accounts. Deactivation immediately blocks database access, including requests using an existing access token.
-5. Admin can view all bills in **Bills History**, identify their creator, and search by invoice number, salesman name/ID, or notes. Salesmen see only their own bills.
+- Install the updated APK over the existing application, keeping its local data.
+- The owner signs in as `superadmin`. The generated password is saved only in the gitignored `.jewelmitra-local/super-user-login.txt` file on the development laptop. Do not distribute this login to shops.
+- The super-user screen creates a shop and its admin together. Enter a shop name, admin name, globally unique login ID, and password of 10–128 characters. Give those admin credentials to that shop.
+- Each shop admin creates its own salesman accounts through **Salesman accounts**. Admins cannot create other admins or manage another shop.
+- The original shop, its existing admin, salesmen and shared records were preserved. The former public first-admin setup route is closed.
 
-Internet is required for shared data. The app does not silently create local bills while offline. Refresh lists to see changes made on other phones. The laptop bridge is still required for label printing, but is not required for shared inventory or billing.
+## Pause, resume and deletion
 
-Inventory photos currently retain the original phone's local file paths; photo uploads are not part of this change. Pawn data continues using the existing local module and is available only through the admin interface.
+**Pause shop** blocks that shop's admin and all its salesmen using live database membership checks, including requests made with existing access tokens. Individual salesman deactivations are retained when a shop resumes. The app checks account access on resume and every 30 seconds; local pawn operations also check live membership.
 
-## Authorization and billing
+**Delete shop and data** requires typing the exact shop name. It permanently removes that shop's shared inventory, transaction history, customers, invoices/items, settings, import records, staff profiles and Auth logins. It leaves other shops intact. Deletion first blocks the shop and transactionally purges its shared records, then deletes Auth accounts. Pending account IDs remain in a blocked shop record if cleanup fails; **Finish deletion** safely retries it.
 
-- Supabase Auth stores credentials. The APK contains only the project URL and publishable key.
-- Login IDs are normalized to lowercase and mapped to synthetic `@jewelmitra.invalid` identities. No email confirmation or email delivery is used for these shop accounts. Admin assigns passwords directly.
-- Only the `jm-manage-staff` Edge Function uses a server credential. It verifies the caller's JWT with Auth and looks up their active admin membership before creating or disabling a salesman. The first-admin operation instead requires a high-entropy, single-use setup code. Gateway JWT verification is disabled for this function because first-time setup has no user session; all other actions authenticate inside the handler.
-- Roles come from `jm_staff`, not user-editable JWT metadata. The client cannot write staff roles.
-- RLS protects reads and admin writes. Salesmen can read inventory/prices and their own bills/customers. They cannot insert or modify inventory, prices, users, or invoice tables.
-- The bill RPC derives scanned item details, rates, wastage, stone charges and tax from trusted rows. Salesmen cannot add manual items or discounts. Scanned item details are read-only in the app; admin changes them through inventory and prices through the dashboard.
-- Bill creation locks the inventory rows, assigns bill ownership server-side, saves invoice/items, and marks stock sold in one transaction. A stable request UUID prevents a lost response from making a duplicate bill. Inventory creation similarly uses a stable request ID and commits the new item and audit record together.
-- The inventory Delete action archives the shared item so it disappears from stock lists and scanning while its bill references and audit history remain intact.
-- The SQL wrappers use `SECURITY INVOKER`. The privileged transactional implementations are in the private schema, have empty search paths, explicitly check the caller, and have their default public/anonymous execute grants revoked.
+Data stored locally on phones, exported PDFs, local photos and backups cannot be remotely erased. Local pawn databases are separated by shop; the original shop retains its existing database. Deleted or paused shop accounts cannot access local pawn operations through the app. Pawn records are still local to each phone and are not shared or deleted by the cloud purge.
+
+## Isolation and authorization
+
+- Every shop-owned shared row has `shop_id`. Restrictive RLS policies enforce the caller's active shop alongside existing admin/salesman policies. Composite foreign keys prevent cross-shop record links.
+- Prices/settings, customer phones, SKUs and imported invoice numbers are scoped per shop. Login IDs and inventory request IDs remain globally unique. Legacy inventory IDs and import source IDs are namespaced per shop.
+- Supabase Auth stores credentials. The APK contains only the project URL and publishable key. Credentials and service keys must never be committed.
+- The `jm-manage-staff` Edge Function requires gateway JWT verification, validates the caller through Auth, then looks up the live active membership and shop state. Only the super user can create admins, list shops, pause shops or delete them. A shop admin can create or disable only its own salesmen.
+- Authorization uses database membership, never editable user metadata. Client roles cannot write staff roles or execute the service-only provisioning/purge functions.
+- Bill creation still calculates prices server-side, locks stock, assigns ownership and saves the bill/stock changes atomically. Inventory creation and sale request IDs remain safe to retry within the owning shop.
+
+## Existing data import
+
+The original shop's admin may explicitly choose **Import this phone's old data**, review the counts and import the old local inventory, customers and invoices. New shop accounts cannot open or import the original shop's local database. The optional saved-prices import requires an empty destination shop. Local records remain on the phone. Missing old stock references in transaction history are counted and skipped. Repeated imports from the same phone into the same shop return the original result.
+
+Inventory photos retain original phone-local file paths. The laptop bridge is still required for label printing. Internet is required for shared billing, inventory and access checks.
 
 ## Verification
 
-`supabase/tests/roles.sql` exercises 18 authorization, pricing, duplicate-sale, import and inventory-creation assertions, then rolls back all fixtures. Sequence numbers can have harmless gaps after tests. Flutter tests include role-specific navigation and billing controls plus the existing scanner, customer, filtering and label-printing coverage.
+- `supabase/tests/roles.sql`: 18 existing billing, role, inventory and import assertions, isolated to a temporary shop and rolled back.
+- `supabase/tests/tenants.sql`: cross-shop reads/writes/RPC protection, independent customer phone numbers, own-shop billing, pause with existing JWTs, resume and isolated retryable deletion. All fixtures are rolled back.
+- Live HTTP checks created two temporary shops, signed in their admins and a salesman, verified cross-shop management denial, pause/resume, typed deletion confirmation, Auth account deletion and old-token denial, then removed the fixtures.
+- Flutter coverage includes super-user permissions and the pause/delete confirmation UI alongside existing billing, inventory, scanner, customer and printing tests.
 
-The live Edge Function was checked to reject unsigned account creation (401) and invalid first-admin setup codes (403). First admin creation and cross-phone UI use still require the user's setup on a phone.
-
-The final advisors reported no security findings for the new Jewel Mitra objects. Newly created indexes can show informational "unused index" findings until real usage starts. Existing warnings in the complaints application were not modified:
-
-- Existing `handle_new_user` function: [search path](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable) and [public execute grants](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable).
-- Project-wide [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) is disabled.
-
-Migrations and Edge Function source are stored here. Do not commit the setup code or any service-role/secret key.
+Existing project-wide warnings for the complaints application's `handle_new_user` function and disabled leaked-password protection are outside this change. See Supabase's [search-path guidance](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable), [function permissions guidance](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), and [password protection guidance](https://supabase.com/docs/guides/auth/password-security).

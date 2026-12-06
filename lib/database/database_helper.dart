@@ -6,7 +6,7 @@ import '../services/cloud_store.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
-  static Database? _database;
+  static final Map<String, Future<Database>> _databases = {};
 
   DatabaseHelper._internal();
 
@@ -15,13 +15,31 @@ class DatabaseHelper {
   }
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    if (!CloudStore.enabled) return legacyDatabase;
+    // Local pawn access also checks live membership so paused shops cannot use it.
+    await CloudStore.loadActor();
+    CloudStore.requireAdmin();
+    final actor = CloudStore.actor!;
+    if (actor.legacyShop) return legacyDatabase;
+    if (actor.shopId == null) throw StateError('Shop account required');
+    return _openLocalDatabase('jewelry_shop_${actor.shopId}.db');
   }
 
-  Future<Database> _initDatabase() async {
-    String path = join(await getDatabasesPath(), 'jewelry_shop.db');
+  Future<Database> get legacyDatabase {
+    if (CloudStore.enabled) {
+      CloudStore.requireAdmin();
+      if (CloudStore.actor?.legacyShop != true) {
+        throw StateError('Old phone data belongs to the original shop');
+      }
+    }
+    return _openLocalDatabase('jewelry_shop.db');
+  }
+
+  Future<Database> _openLocalDatabase(String filename) =>
+      _databases.putIfAbsent(filename, () => _initDatabase(filename));
+
+  Future<Database> _initDatabase(String filename) async {
+    String path = join(await getDatabasesPath(), filename);
     return await openDatabase(
       path,
       version: 6, // Updated version to 6 for pawn broker feature
