@@ -194,8 +194,11 @@ class _NewBillScreenState extends State<NewBillScreen> {
       return 22.0; // Default
     } else {
       // For silver: "925 Silver" -> 92.5, "999 Silver" -> 99.9
-      if (purity.contains('925')) return 92.5;
       if (purity.contains('999')) return 99.9;
+      if (purity.contains('958')) return 95.8;
+      if (purity.contains('925')) return 92.5;
+      if (purity.contains('900')) return 90.0;
+      
       return 92.5; // Default
     }
   }
