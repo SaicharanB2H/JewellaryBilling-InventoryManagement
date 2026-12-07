@@ -62,18 +62,19 @@ class RateProvider extends ChangeNotifier {
     _setError(null);
 
     try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
+      final settingsMap = await _databaseHelper.getShopSettings();
+      if (settingsMap != null) {
+        final shopSettings = ShopSettings.fromMap(settingsMap);
         _goldRate = shopSettings.goldRate;
         _silverRate = shopSettings.silverRate;
         _goldWastage = shopSettings.defaultWastageGold;
         _silverWastage = shopSettings.defaultWastageSilver;
         _cgstPercent = shopSettings.cgstPercent;
         _sgstPercent = shopSettings.sgstPercent;
-        if (CloudStore.enabled)
-          _stonePricePerCarat =
-              ((await CloudStore.settings())['stone_price_per_carat'] as num)
-                  .toDouble();
+        final stonePrice = settingsMap['stone_price_per_carat'];
+        if (stonePrice is num) {
+          _stonePricePerCarat = stonePrice.toDouble();
+        }
       }
     } catch (e) {
       _setError('Failed to load rates: $e');
@@ -92,318 +93,157 @@ class RateProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Update gold rate
-  Future<bool> updateGoldRate(double newRate) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          goldRate: newRate,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _goldRate = newRate;
-        notifyListeners();
-        return true;
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: newRate,
-          silverRate: _silverRate,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _goldRate = newRate;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update gold rate: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
+  ShopSettings _defaultSettings({
+    double? goldRate,
+    double? silverRate,
+    double? defaultWastageGold,
+    double? defaultWastageSilver,
+    double? cgstPercent,
+    double? sgstPercent,
+  }) {
+    return ShopSettings(
+      shopName: 'Sri Bhargav Rama Jewellers',
+      address: '123 Main Street, City, State 12345',
+      phone: '9014296309',
+      goldRate: goldRate ?? _goldRate,
+      silverRate: silverRate ?? _silverRate,
+      defaultWastageGold: defaultWastageGold ?? _goldWastage,
+      defaultWastageSilver: defaultWastageSilver ?? _silverWastage,
+      defaultTaxPercent: 3.0,
+      ratesUpdatedAt: DateTime.now(),
+      cgstPercent: cgstPercent ?? _cgstPercent,
+      sgstPercent: sgstPercent ?? _sgstPercent,
+    );
   }
 
-  // Update silver rate
-  Future<bool> updateSilverRate(double newRate) async {
+  Future<bool> _updateSetting({
+    required Map<String, dynamic> cloudUpdates,
+    required ShopSettings Function(ShopSettings current) applyUpdate,
+    required ShopSettings Function() buildDefault,
+    required VoidCallback applyLocalState,
+    required String failureLabel,
+  }) async {
     _setLoading(true);
     _setError(null);
 
     try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          silverRate: newRate,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _silverRate = newRate;
-        notifyListeners();
-        return true;
+      if (CloudStore.enabled) {
+        await CloudStore.updateSettings({
+          ...cloudUpdates,
+          'rates_updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
       } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: _goldRate,
-          silverRate: newRate,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _silverRate = newRate;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update silver rate: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Update both rates at once
-  Future<bool> updateRates(double goldRate, double silverRate) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          goldRate: goldRate,
-          silverRate: silverRate,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: goldRate,
-          silverRate: silverRate,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
+        final shopSettings = await _databaseHelper.getShopSettingsAsObject();
+        final updated = shopSettings != null
+            ? applyUpdate(shopSettings)
+            : buildDefault();
+        await _databaseHelper.updateShopSettings(updated.toMap());
       }
 
-      _goldRate = goldRate;
-      _silverRate = silverRate;
+      applyLocalState();
       notifyListeners();
       return true;
     } catch (e) {
-      _setError('Failed to update rates: $e');
+      _setError('Failed to update $failureLabel: $e');
       return false;
     } finally {
       _setLoading(false);
     }
+  }
+
+  // Update gold rate
+  Future<bool> updateGoldRate(double newRate) {
+    return _updateSetting(
+      cloudUpdates: {'gold_rate': newRate},
+      applyUpdate: (s) =>
+          s.copyWith(goldRate: newRate, ratesUpdatedAt: DateTime.now()),
+      buildDefault: () => _defaultSettings(goldRate: newRate),
+      applyLocalState: () => _goldRate = newRate,
+      failureLabel: 'gold rate',
+    );
+  }
+
+  // Update silver rate
+  Future<bool> updateSilverRate(double newRate) {
+    return _updateSetting(
+      cloudUpdates: {'silver_rate': newRate},
+      applyUpdate: (s) =>
+          s.copyWith(silverRate: newRate, ratesUpdatedAt: DateTime.now()),
+      buildDefault: () => _defaultSettings(silverRate: newRate),
+      applyLocalState: () => _silverRate = newRate,
+      failureLabel: 'silver rate',
+    );
+  }
+
+  // Update both rates at once
+  Future<bool> updateRates(double goldRate, double silverRate) {
+    return _updateSetting(
+      cloudUpdates: {'gold_rate': goldRate, 'silver_rate': silverRate},
+      applyUpdate: (s) => s.copyWith(
+        goldRate: goldRate,
+        silverRate: silverRate,
+        ratesUpdatedAt: DateTime.now(),
+      ),
+      buildDefault: () =>
+          _defaultSettings(goldRate: goldRate, silverRate: silverRate),
+      applyLocalState: () {
+        _goldRate = goldRate;
+        _silverRate = silverRate;
+      },
+      failureLabel: 'rates',
+    );
   }
 
   // Update gold wastage percentage
-  Future<bool> updateGoldWastage(double newWastage) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          defaultWastageGold: newWastage,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _goldWastage = newWastage;
-        notifyListeners();
-        return true;
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: _goldRate,
-          silverRate: _silverRate,
-          defaultWastageGold: newWastage,
-          defaultWastageSilver: _silverWastage,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _goldWastage = newWastage;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update gold wastage: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
+  Future<bool> updateGoldWastage(double newWastage) {
+    return _updateSetting(
+      cloudUpdates: {'default_wastage_gold': newWastage},
+      applyUpdate: (s) => s.copyWith(
+        defaultWastageGold: newWastage,
+        ratesUpdatedAt: DateTime.now(),
+      ),
+      buildDefault: () => _defaultSettings(defaultWastageGold: newWastage),
+      applyLocalState: () => _goldWastage = newWastage,
+      failureLabel: 'gold wastage',
+    );
   }
 
   // Update silver wastage percentage
-  Future<bool> updateSilverWastage(double newWastage) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          defaultWastageSilver: newWastage,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _silverWastage = newWastage;
-        notifyListeners();
-        return true;
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: _goldRate,
-          silverRate: _silverRate,
-          defaultWastageGold: _goldWastage,
-          defaultWastageSilver: newWastage,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _silverWastage = newWastage;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update silver wastage: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
+  Future<bool> updateSilverWastage(double newWastage) {
+    return _updateSetting(
+      cloudUpdates: {'default_wastage_silver': newWastage},
+      applyUpdate: (s) => s.copyWith(
+        defaultWastageSilver: newWastage,
+        ratesUpdatedAt: DateTime.now(),
+      ),
+      buildDefault: () => _defaultSettings(defaultWastageSilver: newWastage),
+      applyLocalState: () => _silverWastage = newWastage,
+      failureLabel: 'silver wastage',
+    );
   }
 
   // Update CGST percentage
-  Future<bool> updateCgstPercent(double newCgst) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          cgstPercent: newCgst,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _cgstPercent = newCgst;
-        notifyListeners();
-        return true;
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: _goldRate,
-          silverRate: _silverRate,
-          defaultWastageGold: _goldWastage,
-          defaultWastageSilver: _silverWastage,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: newCgst,
-          sgstPercent: _sgstPercent,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _cgstPercent = newCgst;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update CGST percentage: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
+  Future<bool> updateCgstPercent(double newCgst) {
+    return _updateSetting(
+      cloudUpdates: {'cgst_percent': newCgst},
+      applyUpdate: (s) =>
+          s.copyWith(cgstPercent: newCgst, ratesUpdatedAt: DateTime.now()),
+      buildDefault: () => _defaultSettings(cgstPercent: newCgst),
+      applyLocalState: () => _cgstPercent = newCgst,
+      failureLabel: 'CGST percentage',
+    );
   }
 
   // Update SGST percentage
-  Future<bool> updateSgstPercent(double newSgst) async {
-    _setLoading(true);
-    _setError(null);
-
-    try {
-      final shopSettings = await _databaseHelper.getShopSettingsAsObject();
-      if (shopSettings != null) {
-        final updatedSettings = shopSettings.copyWith(
-          sgstPercent: newSgst,
-          ratesUpdatedAt: DateTime.now(),
-        );
-        await _databaseHelper.updateShopSettings(updatedSettings.toMap());
-
-        _sgstPercent = newSgst;
-        notifyListeners();
-        return true;
-      } else {
-        // Create new shop settings if none exist
-        final newSettings = ShopSettings(
-          shopName: 'Sri Bhargav Rama Jewellers', // Updated shop name
-          address: '123 Main Street, City, State 12345',
-          phone: '9014296309',
-          goldRate: _goldRate,
-          silverRate: _silverRate,
-          defaultWastageGold: _goldWastage,
-          defaultWastageSilver: _silverWastage,
-          defaultTaxPercent: 3.0,
-          ratesUpdatedAt: DateTime.now(),
-          cgstPercent: _cgstPercent,
-          sgstPercent: newSgst,
-        );
-        await _databaseHelper.updateShopSettings(newSettings.toMap());
-
-        _sgstPercent = newSgst;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      _setError('Failed to update SGST percentage: $e');
-      return false;
-    } finally {
-      _setLoading(false);
-    }
+  Future<bool> updateSgstPercent(double newSgst) {
+    return _updateSetting(
+      cloudUpdates: {'sgst_percent': newSgst},
+      applyUpdate: (s) =>
+          s.copyWith(sgstPercent: newSgst, ratesUpdatedAt: DateTime.now()),
+      buildDefault: () => _defaultSettings(sgstPercent: newSgst),
+      applyLocalState: () => _sgstPercent = newSgst,
+      failureLabel: 'SGST percentage',
+    );
   }
 
   // Update stone price per carat

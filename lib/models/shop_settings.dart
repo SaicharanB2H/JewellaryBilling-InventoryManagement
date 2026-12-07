@@ -71,29 +71,38 @@ class ShopSettings {
   }
 
   factory ShopSettings.fromMap(Map<String, dynamic> map) {
+    final ratesUpdatedRaw = map['rates_updated_at'];
+    final updatedAtRaw = map['updated_at'];
     return ShopSettings(
-      id: map['id'],
-      shopName: map['shop_name'],
-      address: map['address'],
-      phone: map['phone'],
-      email: map['email'],
-      gstin: map['gstin'],
-      logoPath: map['logo_path'],
-      signaturePath: map['signature_path'],
-      goldRate: map['gold_rate'].toDouble(),
-      silverRate: map['silver_rate'].toDouble(),
-      defaultTaxPercent: map['default_tax_percent'].toDouble(),
-      defaultMakingChargeGold: map['default_making_charge_gold'].toDouble(),
-      defaultMakingChargeSilver: map['default_making_charge_silver'].toDouble(),
-      defaultWastageGold: map['default_wastage_gold'].toDouble(),
-      defaultWastageSilver: map['default_wastage_silver'].toDouble(),
-      currencySymbol: map['currency_symbol'],
-      ratesUpdatedAt: DateTime.parse(map['rates_updated_at']),
-      updatedAt: map['updated_at'] != null
-          ? DateTime.parse(map['updated_at'])
+      id: (map['id'] as num?)?.toInt(),
+      shopName: (map['shop_name'] as String?) ?? '',
+      address: (map['address'] as String?) ?? '',
+      phone: (map['phone'] as String?) ?? '',
+      email: map['email'] as String?,
+      gstin: map['gstin'] as String?,
+      logoPath: map['logo_path'] as String?,
+      signaturePath: map['signature_path'] as String?,
+      goldRate: (map['gold_rate'] as num?)?.toDouble() ?? 5500.0,
+      silverRate: (map['silver_rate'] as num?)?.toDouble() ?? 75.0,
+      defaultTaxPercent:
+          (map['default_tax_percent'] as num?)?.toDouble() ?? 3.0,
+      defaultMakingChargeGold:
+          (map['default_making_charge_gold'] as num?)?.toDouble() ?? 500.0,
+      defaultMakingChargeSilver:
+          (map['default_making_charge_silver'] as num?)?.toDouble() ?? 50.0,
+      defaultWastageGold:
+          (map['default_wastage_gold'] as num?)?.toDouble() ?? 8.0,
+      defaultWastageSilver:
+          (map['default_wastage_silver'] as num?)?.toDouble() ?? 5.0,
+      currencySymbol: (map['currency_symbol'] as String?) ?? '₹',
+      ratesUpdatedAt: ratesUpdatedRaw is String
+          ? (DateTime.tryParse(ratesUpdatedRaw) ?? DateTime.now())
+          : DateTime.now(),
+      updatedAt: updatedAtRaw is String
+          ? DateTime.tryParse(updatedAtRaw)
           : null,
-      cgstPercent: map['cgst_percent']?.toDouble() ?? 1.5,
-      sgstPercent: map['sgst_percent']?.toDouble() ?? 1.5,
+      cgstPercent: (map['cgst_percent'] as num?)?.toDouble() ?? 1.5,
+      sgstPercent: (map['sgst_percent'] as num?)?.toDouble() ?? 1.5,
     );
   }
 

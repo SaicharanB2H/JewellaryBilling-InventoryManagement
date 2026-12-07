@@ -23,7 +23,8 @@ class NewBillScreen extends StatefulWidget {
   State<NewBillScreen> createState() => _NewBillScreenState();
 }
 
-class _NewBillScreenState extends State<NewBillScreen> {
+class _NewBillScreenState extends State<NewBillScreen>
+    with WidgetsBindingObserver {
   final String _requestId = const Uuid().v4();
   final TextEditingController _customerNameController = TextEditingController();
   final TextEditingController _customerPhoneController =
@@ -41,15 +42,24 @@ class _NewBillScreenState extends State<NewBillScreen> {
   double _silverRate = 75.0;
   double _goldWastage = 8.0;
   double _silverWastage = 5.0;
+  double _stonePricePerCarat = 5000.0;
   double _cgstPercent = 1.5;
   double _sgstPercent = 1.5;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshRates();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshRates();
+    }
   }
 
   Future<void> _refreshRates() async {
@@ -59,6 +69,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _customerNameController.dispose();
     _customerPhoneController.dispose();
     _discountController.dispose();
@@ -78,16 +89,32 @@ class _NewBillScreenState extends State<NewBillScreen> {
     return null;
   }
 
+  void _applyProviderRates(RateProvider rateProvider) {
+    _goldRate = rateProvider.goldRate;
+    _silverRate = rateProvider.silverRate;
+    _goldWastage = rateProvider.goldWastage;
+    _silverWastage = rateProvider.silverWastage;
+    _stonePricePerCarat = rateProvider.stonePricePerCarat;
+    _cgstPercent = rateProvider.cgstPercent;
+    _sgstPercent = rateProvider.sgstPercent;
+
+    for (final item in _billItems) {
+      item.rate = item.productType == BillProductType.gold
+          ? _goldRate
+          : _silverRate;
+      item.wastagePercent = item.productType == BillProductType.gold
+          ? _goldWastage
+          : _silverWastage;
+      item.calculateTotal(stonePricePerCarat: _stonePricePerCarat);
+    }
+  }
+
   void _loadRates() {
     final rateProvider = Provider.of<RateProvider>(context, listen: false);
     setState(() {
-      _goldRate = rateProvider.goldRate;
-      _silverRate = rateProvider.silverRate;
-      _goldWastage = rateProvider.goldWastage;
-      _silverWastage = rateProvider.silverWastage;
-      _cgstPercent = rateProvider.cgstPercent;
-      _sgstPercent = rateProvider.sgstPercent;
+      _applyProviderRates(rateProvider);
     });
+    _calculateTotal();
   }
 
   void _addNewBillItem() {
@@ -131,8 +158,17 @@ class _NewBillScreenState extends State<NewBillScreen> {
         return;
       }
 
+      // Always fetch the latest admin-configured rates and wastages before pricing.
+      final rateProvider = Provider.of<RateProvider>(context, listen: false);
+      if (CloudStore.enabled) {
+        await rateProvider.loadRates();
+        if (!mounted) return;
+      }
+
       // Add inventory item to bill with pre-filled values
       setState(() {
+        _applyProviderRates(rateProvider);
+
         final productType = result.material == ItemMaterial.gold
             ? BillProductType.gold
             : BillProductType.silver;
@@ -168,10 +204,7 @@ class _NewBillScreenState extends State<NewBillScreen> {
           inventoryUid: result.uid, // Link to inventory item
         );
 
-        final rateProvider = Provider.of<RateProvider>(context, listen: false);
-        billItem.calculateTotal(
-          stonePricePerCarat: rateProvider.stonePricePerCarat,
-        );
+        billItem.calculateTotal(stonePricePerCarat: _stonePricePerCarat);
         _billItems.add(billItem);
         _scannedInventoryUids.add(result.uid);
         _calculateTotal();
@@ -283,6 +316,15 @@ class _NewBillScreenState extends State<NewBillScreen> {
       );
       final rateProvider = Provider.of<RateProvider>(context, listen: false);
       final customerProvider = context.read<CustomerProvider>();
+
+      if (CloudStore.enabled) {
+        await rateProvider.loadRates();
+        if (!mounted) return;
+        setState(() {
+          _applyProviderRates(rateProvider);
+        });
+        _calculateTotal();
+      }
 
       // Convert BillItem objects to BillItemData
       List<BillItemData> billItemsData = _billItems
@@ -432,28 +474,12 @@ class _NewBillScreenState extends State<NewBillScreen> {
             _silverRate != rateProvider.silverRate ||
             _goldWastage != rateProvider.goldWastage ||
             _silverWastage != rateProvider.silverWastage ||
+            _stonePricePerCarat != rateProvider.stonePricePerCarat ||
             _cgstPercent != rateProvider.cgstPercent ||
             _sgstPercent != rateProvider.sgstPercent) {
-          _goldRate = rateProvider.goldRate;
-          _silverRate = rateProvider.silverRate;
-          _goldWastage = rateProvider.goldWastage;
-          _silverWastage = rateProvider.silverWastage;
-          _cgstPercent = rateProvider.cgstPercent;
-          _sgstPercent = rateProvider.sgstPercent;
-          // Recalculate all items with new rates and wastage
-          for (var item in _billItems) {
-            item.rate = item.productType == BillProductType.gold
-                ? _goldRate
-                : _silverRate;
-            item.wastagePercent = item.productType == BillProductType.gold
-                ? _goldWastage
-                : _silverWastage;
-            item.calculateTotal(
-              stonePricePerCarat: rateProvider.stonePricePerCarat,
-            );
-          }
+          _applyProviderRates(rateProvider);
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            _calculateTotal();
+            if (mounted) _calculateTotal();
           });
         }
 
@@ -465,6 +491,11 @@ class _NewBillScreenState extends State<NewBillScreen> {
             ),
             elevation: 0,
             actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                onPressed: _refreshRates,
+                tooltip: 'Refresh Rates',
+              ),
               IconButton(
                 icon: const Icon(Icons.save),
                 onPressed: _generateBill,
